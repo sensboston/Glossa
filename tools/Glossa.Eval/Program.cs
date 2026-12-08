@@ -36,6 +36,25 @@ internal static class Program
                     }
                     return 0;
                 }
+            case "bench":
+                {
+                    var d = LanguageDetector.Default;
+                    var r = LanguageDetector.Create(new[] { "rus", "eng", "ukr" });
+                    string text = "Der schnelle braune Fuchs springt über den faulen Hund am Fluss und dann weiter in den Wald hinein.";
+                    foreach (var (name, det) in new[] { ("all", d), ("rus/eng/ukr", r) })
+                    {
+                        for (int i = 0; i < 2000; i++) det.Detect(text);
+                        double best = double.MaxValue;
+                        for (int round = 0; round < 5; round++)
+                        {
+                            var sw = System.Diagnostics.Stopwatch.StartNew();
+                            for (int i = 0; i < 5000; i++) det.Detect(text);
+                            best = Math.Min(best, sw.Elapsed.TotalMilliseconds * 1000 / 5000);
+                        }
+                        Console.WriteLine($"{name}: {best:F1} us per {text.Length}-char text");
+                    }
+                    return 0;
+                }
             case "report":
                 {
                     string root = Path.GetDirectoryName(dataDir)!;

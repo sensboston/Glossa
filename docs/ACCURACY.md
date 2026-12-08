@@ -98,14 +98,14 @@ Synthetic lines: two or three segments of 5 to 12 words, alternating between two
 
 ## Speed and size
 
-Single thread, about 100-character texts (after warm-up), this machine; models loaded before timing.
+Single thread, texts of up to 100 characters (after warm-up, best of three one-second runs), this machine (results vary with the machine); models loaded before timing.
 
 | System | Languages | Texts/sec | Microseconds per text | Model size |
 |---|---:|---:|---:|---|
-| Glossa | 113 | 14480 | 69.1 | 1.73 MB |
-| Glossa (shared set) | 72 | 16811 | 59.5 | 1.73 MB |
-| Lingua | 69 | 1006 | 994.2 | 69.9 MB |
-| NTextCat | 14 | 1010 | 990.3 | 2.37 MB |
+| Glossa | 113 | 15750 | 63.5 | 1.73 MB |
+| Glossa (shared set) | 72 | 16988 | 58.9 | 1.73 MB |
+| Lingua | 69 | 998 | 1001.9 | 69.9 MB |
+| NTextCat | 14 | 927 | 1078.9 | 2.37 MB |
 
 Glossa also has the built-in 100-character benchmark in tests/Glossa.Tests (a loose bound) and a restricted-set case: with a few candidates it is much faster than the all-language figure.
 

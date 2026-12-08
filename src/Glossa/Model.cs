@@ -38,6 +38,8 @@ internal sealed class Model
         public int BucketBits;
         public int ValueBits;
         public int RowStride;
+        /// <summary>True when rows are padded to a multiple of 16 bytes and <see cref="SimdScorer"/> can be used.</summary>
+        public bool Simd;
         public ushort[] LanguageIds = Array.Empty<ushort>();
         /// <summary>Per local language and order, three floats: A = floor - step, B = step, P = unseen. Already multiplied by the order weight.</summary>
         public float[] Params = Array.Empty<float>();
@@ -162,6 +164,17 @@ internal sealed class Model
             long expected = (1L << grp.BucketBits) * grp.RowStride;
             if (tableLen != expected) throw new ModelFormatException("Bad table length.");
             grp.Table = r.Bytes(tableLen).ToArray();
+            if (grp.ValueBits == 4 && grp.RowStride >= 16 && SimdScorer.IsSupported)
+            {
+                // Pad the rows to a multiple of 16 bytes for the vector path.
+                int padded = (grp.RowStride + 15) & ~15;
+                var t = new byte[(1L << grp.BucketBits) * padded];
+                for (long row = 0; row < (1L << grp.BucketBits); row++)
+                    Buffer.BlockCopy(grp.Table, (int)(row * grp.RowStride), t, (int)(row * padded), grp.RowStride);
+                grp.Table = t;
+                grp.RowStride = padded;
+                grp.Simd = true;
+            }
             m.Groups[g] = grp;
         }
         return m;

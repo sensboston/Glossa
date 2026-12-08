@@ -237,6 +237,10 @@ public sealed class LanguageDetector
         float[] prm = grp.Params;
         bool nibble = grp.ValueBits == 4;
 
+        bool simd = grp.Simd && m >= 12;
+        Span<int> vsum = simd ? stackalloc int[stride * 2] : default;
+        Span<int> vfnd = simd ? stackalloc int[stride * 2] : default;
+
         for (int o = 0; o < GramBuffer.Orders; o++)
         {
             int cnt = counts[o];
@@ -244,7 +248,18 @@ public sealed class LanguageDetector
             sum.Clear();
             fnd.Clear();
             ReadOnlySpan<uint> hs = grams.Slice(o * region, cnt);
-            if (nibble)
+            if (simd)
+            {
+                vsum.Clear();
+                vfnd.Clear();
+                SimdScorer.Accumulate(table, stride, mask, hs, vsum, vfnd);
+                for (int k = 0; k < m; k++)
+                {
+                    sum[k] = vsum[loc[k]];
+                    fnd[k] = vfnd[loc[k]];
+                }
+            }
+            else if (nibble)
             {
                 foreach (uint h in hs)
                 {

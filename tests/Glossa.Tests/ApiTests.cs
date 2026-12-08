@@ -172,3 +172,23 @@ public class ApiTests
         Assert.True(us < 2000, "Detect took " + us + " us");
     }
 }
+
+public class ScoringPathTests
+{
+    [Fact]
+    public void VectorAndScalarPathsGiveTheSameScores()
+    {
+        // The full detector scores the big Latin group with vectors, a three-language detector uses the scalar loop.
+        var full = LanguageDetector.Default;
+        var codes = new[] { "eng", "deu", "fra" };
+        var small = LanguageDetector.Create(codes);
+        foreach (var (_, text) in Sentences.All.Where(s => s.Code is "eng" or "deu" or "fra" or "spa" or "ita"))
+        {
+            Assert.True(full.TryScore(text, out var cf, out var sf, out _));
+            Assert.True(small.TryScore(text, out var cs, out var ss, out _));
+            var map = new Dictionary<ushort, float>();
+            for (int i = 0; i < cf.Length; i++) map[cf[i]] = sf[i];
+            for (int i = 0; i < cs.Length; i++) Assert.Equal(map[cs[i]], ss[i]);
+        }
+    }
+}
