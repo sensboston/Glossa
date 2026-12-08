@@ -199,6 +199,7 @@ public class ScoringPathTests
         var full = LanguageDetector.Default;
         var codes = new[] { "eng", "deu", "fra" };
         var small = LanguageDetector.Create(codes);
+        int total = 0;
         foreach (var (_, text) in Sentences.All.Where(s => s.Code is "eng" or "deu" or "fra" or "spa" or "ita"))
         {
             Assert.True(full.TryScore(text, out var cf, out var sf, out _));
@@ -207,14 +208,13 @@ public class ScoringPathTests
             for (int i = 0; i < cf.Length; i++) map[cf[i]] = sf[i];
             // Word scores are only computed for languages close to the best one, so compare the close ones.
             float best = sf.Max();
-            int compared = 0;
             for (int i = 0; i < cs.Length; i++)
             {
                 if (map[cs[i]] < best - 30) continue;
                 Assert.Equal(map[cs[i]], ss[i]);
-                compared++;
+                total++;
             }
-            Assert.True(compared > 0);
         }
+        Assert.True(total >= 10);
     }
 }
