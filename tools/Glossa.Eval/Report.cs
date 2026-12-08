@@ -96,6 +96,7 @@ internal sealed partial class Report
         P();
         P("- Data: held-out 10% of the lines of each language (never used for training or tuning), from `tesseract-ocr/langdata_lstm` commit `07930fd9f246622c26eb5de794d9212ceac432d3`, first 3 MB of each training text. These texts are lists of words in random order mixed with web noise (numbers, markup, foreign words), not running sentences; the numbers below are for that kind of text, so they are pessimistic for clean prose in some ways and optimistic in others (see docs/MODEL.md).");
         P($"- Samples: windows cut at word boundaries from the held-out lines, up to {MaxSamples} per language and length. Lengths are the maximum number of characters: {string.Join(", ", Lengths)}.");
+        P("- Sections: langdata held-out word lists (the first sections, same kind of text as part of the training data), hand-written sentences, Tatoeba (the independent benchmark, test only), the Leipzig test split, mixed text, speed. \"Before\" in the tables is the previous model (langdata only), \"after\" the current one (langdata mixed with Leipzig sentences).");
         P("- Accuracy is the macro average over languages (each language counts once), in percent.");
         P("- Noise: deterministic synthetic OCR errors per character (2% and 5%): rn/m, l/1/I, O/0, e/c, Cyrillic/Latin homoglyphs, dropped and duplicated letters, merged and split words.");
         P($"- Languages in the Glossa model: {_data.Langs.Length}.");

@@ -32,45 +32,47 @@ foreach (var share in detector.DetectShares("Мы пошли в кино. The fi
 
 ## Accuracy
 
-Macro average over languages, percent. Held-out lines of the training corpus (word lists with web noise, not prose), cut to the given number of characters; "5% noise" adds synthetic OCR errors. Full tables, per-language results and the exact method are in [docs/ACCURACY.md](docs/ACCURACY.md).
+Macro average over languages, percent. The main benchmark is Tatoeba (natural sentences that were never used for training or tuning), up to 500 sentences per language; "30 / 20 / 10" cut each sentence at a word boundary within that many characters; "5%" adds synthetic OCR errors. Full tables, per-language results, restricted sets, the Leipzig test split and the exact method are in [docs/ACCURACY.md](docs/ACCURACY.md).
 
-**Shared languages with Lingua (69 languages; every system sees only these)**
+**Tatoeba, 69 languages shared with Lingua (every system sees only these), full / 30 / 20 / 10 characters**
 
-| System | clean 10 / 30 / 100 chars | 5% noise 10 / 30 / 100 chars |
+| System | clean | 5% noise |
 |---|---|---|
-| Glossa | 69.0 / 92.0 / 98.8 | 66.6 / 90.5 / 98.7 |
-| Lingua 2.0.0 | 66.0 / 87.0 / 94.9 | 62.4 / 84.3 / 94.1 |
+| Glossa | 92.2 / 91.5 / 88.5 / 73.9 | 91.0 / 90.0 / 86.3 / 71.2 |
+| Lingua 2.0.0 | 92.6 / 91.7 / 88.5 / 72.2 | 89.5 / 88.0 / 83.7 / 68.2 |
 
-**NTextCat Core14 languages (14 languages)**
+**Tatoeba, NTextCat Core14 languages (14), full / 30 / 20 / 10 characters**
 
-| System | clean 10 / 30 / 100 chars | 5% noise 10 / 30 / 100 chars |
+| System | clean | 5% noise |
 |---|---|---|
-| Glossa | 64.6 / 88.7 / 99.3 | 63.1 / 87.5 / 99.3 |
-| Lingua 2.0.0 | 66.7 / 88.1 / 98.6 | 63.9 / 85.1 / 98.1 |
-| NTextCat 0.3.65 | 48.2 / 63.8 / 82.9 | 47.8 / 63.2 / 82.7 |
+| Glossa | 94.6 / 93.6 / 90.5 / 78.1 | 93.3 / 92.1 / 88.6 / 75.2 |
+| Lingua | 94.8 / 93.8 / 90.9 / 76.7 | 92.4 / 90.5 / 86.9 / 72.9 |
+| NTextCat 0.3.65 | 92.1 / 90.8 / 87.0 / 70.8 | 90.9 / 89.1 / 85.0 / 68.9 |
 
-**Restricted candidate sets, Glossa** (clean 10 / 30 / 100 chars)
+**Restricted candidate sets, Tatoeba, clean, full / 30 / 10 characters** (Lingua for the languages it supports; it has no `glg`)
 
-| Candidates | Glossa | Lingua (languages it supports) |
+| Candidates | Glossa | Lingua |
 |---|---|---|
-| rus, ukr, bel, bul, srp | 74.4 / 98.2 / 100 | 73.6 / 98.0 / 100 |
-| spa, por, glg, cat | 58.2 / 87.0 / 98.8 | 66.7 / 93.7 / 100 (no glg; Glossa on the same three: 64.3 / 93.7 / 99.7) |
-| dan, nor, swe | 59.0 / 85.0 / 98.0 | 59.3 / 83.0 / 97.3 |
-| ces, slk | 79.0 / 94.5 / 100 | 77.5 / 96.5 / 99.0 |
-| hrv, srp_latn, bos | 51.3 / 77.0 / 93.0 | 31.0 / 38.7 / 44.7 |
-| msa, ind | 67.5 / 84.5 / 96.0 | 64.5 / 78.0 / 92.0 |
-| eng, fra, deu | 72.7 / 93.0 / 100 | 74.3 / 91.3 / 98.7 |
+| rus, ukr, bel, bul, srp | 85.7 / 85.0 / 64.1 | 88.8 / 88.3 / 69.2 |
+| spa, por, glg, cat | 91.3 / 89.0 / 68.8 | 95.6 / 94.3 / 75.0 (3 languages) |
+| dan, nor, swe | 86.6 / 84.3 / 62.1 | 82.3 / 79.4 / 60.1 |
+| ces, slk | 91.0 / 90.2 / 76.2 | 94.7 / 94.1 / 78.8 |
+| msa, ind | 60.8 / 58.6 / 51.4 | 69.7 / 67.0 / 60.4 |
+| eng, fra, deu | 99.4 / 99.1 / 89.8 | 99.3 / 99.1 / 86.5 |
 
-**Mixed Russian and English lines** (candidates rus and eng): 96.7% of language changes found, 100% of letters assigned to the right language, share error 0. With all 113 languages: 96.3% of letters right.
+(hrv / bos / srp_latn: Tatoeba has only hrv and bos, and their sentences are practically the same language: about 52% for Glossa and 55% for Lingua.)
 
-**Hand-written sentences** (outside the training distribution, 94 sentences in languages shared with Lingua): Glossa 96.8% on full sentences, 93.6% on the first 30 characters; Lingua 100% and 98.9%.
+**Leipzig test split** (10% of the Leipzig sentences, never used for training; 67 shared languages), 10 / 30 / 100 characters: Glossa 72.4 / 91.4 / 97.2, Lingua 71.4 / 89.5 / 95.9.
+
+**101 hand-written sentences:** Glossa 99.0% full, 95.0% cut to 30 characters; on the 94 sentences in Lingua's languages Glossa 98.9% / 95.7%, Lingua 100% / 98.9%.
 
 Where Glossa loses, honestly:
 
-- Very short text (about 10 characters, a single word) is unreliable: two thirds of the held-out 10-character samples are right. Restrict the candidates when you can.
-- Close languages: hrv / bos / srp_latn, msa / ind, dan / nor, spa / glg / por, and ell / grc (the Modern Greek training sample is poor) are confused at short lengths.
+- Very short text (about 10 characters, a single word) is unreliable: about 70% on Tatoeba. Restrict the candidates when you can.
+- Close languages: hrv / bos / srp_latn, msa / ind, dan / nor, spa / glg / por, rus / ukr / bel and ell / grc are confused at short lengths. Lingua is ahead on msa / ind, on Cyrillic Slavic and on spa / por / cat.
+- Tatoeba tests also show two data effects, not model errors: Tatoeba's Inuktitut is in Latin script (ours is Canadian syllabics) and its Javanese is partly in Javanese script (not in the script table).
 - Languages with a tiny training sample (afr, ara, kur, amh) are weak.
-- On hand-written sentences from outside the training distribution Lingua is better than Glossa, mostly at 30 characters or less (see the "Natural sentences" table in docs/ACCURACY.md). Glossa is about 40 times smaller and 30 to 50 times faster.
+- Glossa is about 40 times smaller and 30 to 50 times faster than Lingua.
 
 ## Languages
 
@@ -94,4 +96,4 @@ samples/ConsoleDemo   command line demo (published with NativeAOT in the smoke t
 
 ## License and data credit
 
-Code: Apache-2.0 (see LICENSE and NOTICE). The model is derived from the training texts of [tesseract-ocr/langdata_lstm](https://github.com/tesseract-ocr/langdata_lstm) (Apache-2.0), commit `07930fd9f246622c26eb5de794d9212ceac432d3`; only aggregate n-gram statistics are stored. See THIRD-PARTY-NOTICES.txt. The evaluation tool uses the NuGet packages SearchPioneer.Lingua (Apache-2.0) and NTextCat (MIT) for comparison; they are not dependencies of the library.
+Code: Apache-2.0 (see LICENSE and NOTICE). The model is derived from the training texts of [tesseract-ocr/langdata_lstm](https://github.com/tesseract-ocr/langdata_lstm) (Apache-2.0), commit `07930fd9f246622c26eb5de794d9212ceac432d3`, and from sentences of the [Leipzig Corpora Collection](https://wortschatz-leipzig.de) (CC BY 4.0); only aggregate n-gram statistics are stored. Tests use [Tatoeba](https://tatoeba.org) sentences (CC BY 2.0 FR). See THIRD-PARTY-NOTICES.txt. The evaluation tool uses the NuGet packages SearchPioneer.Lingua (Apache-2.0) and NTextCat (MIT) for comparison; they are not dependencies of the library.
