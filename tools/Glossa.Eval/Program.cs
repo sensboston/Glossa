@@ -24,6 +24,18 @@ internal static class Program
             case "spans":
                 SpanTuning.Run(data);
                 return 0;
+            case "misses":
+                {
+                    var d = LanguageDetector.Default;
+                    foreach (var (code, text) in Glossa.Tests.Sentences.All)
+                    {
+                        string cut = Glossa.Train.Corpus.Windows(new[] { text }, 30, 1).FirstOrDefault() ?? text;
+                        var r = d.Detect(cut, 3);
+                        if (r[0].Language.Code != code)
+                            Console.WriteLine($"{code}: '{cut}' -> {string.Join(", ", r.Select(x => x.Language.Code + " " + x.Confidence.ToString("P0")))}");
+                    }
+                    return 0;
+                }
             case "report":
                 {
                     string root = Path.GetDirectoryName(dataDir)!;

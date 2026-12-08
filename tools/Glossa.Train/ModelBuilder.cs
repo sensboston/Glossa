@@ -90,7 +90,7 @@ internal static class ModelBuilder
             {
                 int keep = Kept(lc, o, p, p.KeepFor(ScriptTable.GroupOf(ScriptTable.FromName(langs[i].Scripts[0]))));
                 if (keep == 0) continue;
-                umin[o] = Math.Min(umin[o], Math.Log(lc.Top[o][keep - 1].Count / (double)Math.Max(1, lc.Total[o])));
+                umin[o] = Math.Min(umin[o], Math.Log(lc.Top[o][keep - 1].Count / Math.Max(1.0, lc.Total[o])));
             }
         }
 
@@ -122,7 +122,7 @@ internal static class ModelBuilder
                         prm.Add(-20f); prm.Add(1f); prm.Add(-20f);
                         continue;
                     }
-                    double total = Math.Max(1, lc.Total[o]);
+                    double total = Math.Max(1.0, lc.Total[o]);
                     double hi = Math.Log(top[0].Count / total);
                     double lo = Math.Log(top[keep - 1].Count / total);
                     double step = hi > lo ? (hi - lo) / (levels - 1) : 1.0;

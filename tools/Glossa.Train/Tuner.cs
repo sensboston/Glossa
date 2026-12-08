@@ -13,6 +13,7 @@ namespace Glossa.Train;
 internal sealed class Tuner
 {
     private readonly string _dataDir;
+    private readonly double _alpha;
     public readonly LanguageInfo[] Langs = LanguageTable.All;
     public readonly LangCounts?[] Fit;
     public readonly LangCounts?[] All;
@@ -20,9 +21,10 @@ internal sealed class Tuner
     public readonly Dictionary<string, int> Confusions = new();
     public static readonly int[] Lengths = { 10, 20, 30, 50, 100 };
 
-    public Tuner(string dataDir, bool needAll)
+    public Tuner(string dataDir, bool needAll, double alpha)
     {
         _dataDir = dataDir;
+        _alpha = alpha;
         Fit = new LangCounts?[Langs.Length];
         All = new LangCounts?[Langs.Length];
         Directory.CreateDirectory(Path.Combine(dataDir, "test"));
@@ -45,11 +47,11 @@ internal sealed class Tuner
 
     private LangCounts Cached(string kind, string code, Func<List<string>> lines)
     {
-        string dir = Path.Combine(_dataDir, "cache", kind);
+        string dir = Path.Combine(_dataDir, "cache", kind + "_a" + _alpha.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
         Directory.CreateDirectory(dir);
         string path = Path.Combine(dir, code + ".cnt");
         if (File.Exists(path)) return Read(path);
-        var lc = LangCounts.Count(lines());
+        var lc = LangCounts.Count(lines(), _alpha);
         Write(path, lc);
         return lc;
     }
@@ -71,10 +73,10 @@ internal sealed class Tuner
         var lc = new LangCounts();
         for (int o = 0; o < GramBuffer.Orders; o++)
         {
-            lc.Total[o] = r.ReadInt64();
+            lc.Total[o] = r.ReadDouble();
             int n = r.ReadInt32();
-            var a = new (uint, int)[n];
-            for (int i = 0; i < n; i++) a[i] = (r.ReadUInt32(), r.ReadInt32());
+            var a = new (uint, float)[n];
+            for (int i = 0; i < n; i++) a[i] = (r.ReadUInt32(), r.ReadSingle());
             lc.Top[o] = a;
         }
         return lc;
@@ -86,6 +88,7 @@ internal sealed class Tuner
         public double[] Macro = new double[Lengths.Length];
         public Dictionary<string, double[]> PerLang = new();
         public double Collisions;
+        public double NaturalFull, NaturalCut;
     }
 
     public Result Evaluate(ModelParams p, LanguageDetector? restricted = null)
@@ -119,6 +122,15 @@ internal sealed class Tuner
             perLang[Langs[i].Code] = acc;
         });
         res.PerLang = new Dictionary<string, double[]>(perLang);
+        int okFull = 0, okCut = 0;
+        foreach (var (code, text) in Glossa.Tests.Sentences.All)
+        {
+            if (det.DetectBest(text)?.Language.Code == code) okFull++;
+            string cut = Corpus.Windows(new[] { text }, 30, 1).FirstOrDefault() ?? text;
+            if (det.DetectBest(cut)?.Language.Code == code) okCut++;
+        }
+        res.NaturalFull = (double)okFull / Glossa.Tests.Sentences.All.Length;
+        res.NaturalCut = (double)okCut / Glossa.Tests.Sentences.All.Length;
         for (int li = 0; li < Lengths.Length; li++)
         {
             var vals = perLang.Values.Select(a => a[li]).Where(x => !double.IsNaN(x)).ToArray();

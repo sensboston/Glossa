@@ -10,6 +10,14 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         string dataDir = FindDataDir();
+        double alpha = 1.0;
+        var rest = new System.Collections.Generic.List<string>();
+        foreach (string a in args)
+        {
+            if (a.StartsWith("--alpha=")) alpha = double.Parse(a.Substring(8), System.Globalization.CultureInfo.InvariantCulture);
+            else rest.Add(a);
+        }
+        args = rest.ToArray();
         string cmd = args.Length > 0 ? args[0] : "help";
         switch (cmd)
         {
@@ -20,14 +28,14 @@ internal static class Program
                 }
             case "tune":
                 {
-                    var tuner = new Tuner(dataDir, false);
+                    var tuner = new Tuner(dataDir, false, alpha);
                     foreach (string spec in args.Skip(1))
                     {
                         var p = new ModelParams();
                         Tuner.Apply(p, spec);
                         var r = tuner.Evaluate(p);
                         Console.WriteLine($"{p}\n  size={r.Size / 1024} KB coll={r.Collisions:P1} acc10..100: " +
-                            string.Join(" ", r.Macro.Select(x => x.ToString("P1"))));
+                            string.Join(" ", r.Macro.Select(x => x.ToString("P1"))) + $" natural: full {r.NaturalFull:P1} cut30 {r.NaturalCut:P1}");
                         if (Environment.GetEnvironmentVariable("GLOSSA_WORST") != null)
                             Console.WriteLine("  worst@100: " + string.Join(" ", r.PerLang.OrderBy(kv => kv.Value[4]).Take(40).Select(kv => $"{kv.Key}:{kv.Value[4]:P0}")));
                         Console.WriteLine("  confusions@100: " + string.Join(" ", tuner.Confusions.OrderByDescending(kv => kv.Value).Take(40).Select(kv => $"{kv.Key}={kv.Value}")));
@@ -37,7 +45,7 @@ internal static class Program
                 }
             case "calibrate":
                 {
-                    var tuner = new Tuner(dataDir, false);
+                    var tuner = new Tuner(dataDir, false, alpha);
                     var p = new ModelParams();
                     Tuner.Apply(p, string.Join(' ', args.Skip(1)));
                     tuner.Calibrate(p);
@@ -45,7 +53,7 @@ internal static class Program
                 }
             case "train":
                 {
-                    var tuner = new Tuner(dataDir, true);
+                    var tuner = new Tuner(dataDir, true, alpha);
                     var p = new ModelParams();
                     Tuner.Apply(p, string.Join(' ', args.Skip(1)));
                     byte[] bytes = ModelBuilder.Build(tuner.All, p, out var st);

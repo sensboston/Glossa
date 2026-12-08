@@ -12,4 +12,8 @@
     <ProjectReference Include="..\..\src\Glossa\Glossa.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="..\..\tests\Glossa.Tests\Sentences.cs" Link="Sentences.cs" />
+  </ItemGroup>
+
 </Project>

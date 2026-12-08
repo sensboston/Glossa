@@ -73,6 +73,18 @@ The candidate set is limited to the languages listed (what a user would tick in 
 
 Mixed Russian and English lines are in the next section.
 
+## Natural sentences (independent check)
+
+The held-out data above comes from the same generator as the training data, which favours Glossa against systems trained on other text. As an independent check, here are hand-written ordinary sentences (the 96 sentences of the unit tests plus 5 that Glossa is known to miss: afr, ind, amh, ell, hrv). Accuracy is the share of sentences, micro average; "first 30" cuts each sentence at a word boundary within 30 characters; "5%" adds synthetic OCR errors to the full sentence. Only sentences in languages shared with Lingua are used for the Lingua comparison, and both systems are restricted to the shared set.
+
+| System | Sentences | Full | First 30 chars | 5% errors |
+|---|---:|---:|---:|---:|
+| Glossa (all 113 languages) | 100 | 96.0 | 91.0 | 95.0 |
+| Glossa (shared set) | 94 | 96.8 | 93.6 | 96.8 |
+| Lingua | 94 | 100.0 | 98.9 | 96.8 |
+
+Glossa misses on full sentences: afr (got nld), ind (got msa), amh (got tir), ell (got grc).
+
 ## Mixed text
 
 Synthetic lines: two or three segments of 5 to 12 words, alternating between two languages, taken from held-out text. Truth is known per character. "Boundary hit" is the share of true language changes found within 1 character; "extra spans" is the average number of predicted spans minus true segments; "char accuracy" is the share of letters assigned to the right language; "share error" is the mean absolute error of the share of the first language.
@@ -90,10 +102,10 @@ Single thread, about 100-character texts (after warm-up), this machine; models l
 
 | System | Languages | Texts/sec | Microseconds per text | Model size |
 |---|---:|---:|---:|---|
-| Glossa | 113 | 26162 | 38.2 | 1.73 MB |
-| Glossa (shared set) | 72 | 35760 | 28.0 | 1.73 MB |
-| Lingua | 69 | 1558 | 641.8 | 69.9 MB |
-| NTextCat | 14 | 2498 | 400.4 | 2.37 MB |
+| Glossa | 113 | 14480 | 69.1 | 1.73 MB |
+| Glossa (shared set) | 72 | 16811 | 59.5 | 1.73 MB |
+| Lingua | 69 | 1006 | 994.2 | 69.9 MB |
+| NTextCat | 14 | 1010 | 990.3 | 2.37 MB |
 
 Glossa also has the built-in 100-character benchmark in tests/Glossa.Tests (a loose bound) and a restricted-set case: with a few candidates it is much faster than the all-language figure.
 

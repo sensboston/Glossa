@@ -307,7 +307,7 @@ internal sealed class Report
         var ntcTexts = _data.Langs.Where(l => _ntcLangs.Contains(Systems.Canon(l.Iso6393))).SelectMany(l => _clean[$"{l.Code}|100"].Take(3)).Where(s => s.Length > 40).ToArray();
         var glossaAll = Systems.GlossaExact("Glossa", LanguageDetector.Default);
 
-        P("Single thread, about 100-character texts (after warm-up), this machine; models loaded before timing.");
+        P("Single thread, texts of up to 100 characters (after warm-up, best of three one-second runs), this machine (results vary with the machine); models loaded before timing.");
         P();
         P("| System | Languages | Texts/sec | Microseconds per text | Model size |");
         P("|---|---:|---:|---:|---|");
@@ -326,13 +326,17 @@ internal sealed class Report
     private void Speed(DetectorUnderTest d, string[] texts, int langs, string size)
     {
         for (int i = 0; i < Math.Min(300, texts.Length); i++) d.Detect(texts[i]);
-        var sw = Stopwatch.StartNew();
-        int n = 0;
-        while (sw.Elapsed.TotalSeconds < 2.0)
+        double perSec = 0;
+        for (int round = 0; round < 3; round++)
         {
-            foreach (string t in texts) { d.Detect(t); n++; if (sw.Elapsed.TotalSeconds >= 2.0) break; }
+            var sw = Stopwatch.StartNew();
+            int n = 0;
+            while (sw.Elapsed.TotalSeconds < 1.0)
+            {
+                foreach (string t in texts) { d.Detect(t); n++; if (sw.Elapsed.TotalSeconds >= 1.0) break; }
+            }
+            perSec = Math.Max(perSec, n / sw.Elapsed.TotalSeconds);
         }
-        double perSec = n / sw.Elapsed.TotalSeconds;
         P($"| {d.Name} | {langs} | {perSec:F0} | {1e6 / perSec:F1} | {size} |");
     }
 
