@@ -55,6 +55,29 @@ internal static class Program
                     Console.WriteLine($"{p}\nWrote {outPath}: {bytes.Length} bytes, {st.Entries} entries, {(double)st.Collisions / st.Entries:P1} collisions");
                     return 0;
                 }
+            case "scripts":
+                {
+                    // Checks the declared scripts of each language against the letters of its corpus.
+                    foreach (var l in LanguageTable.All)
+                    {
+                        string path = Path.Combine(dataDir, "raw", l.Code + ".txt");
+                        if (!File.Exists(path)) continue;
+                        var counts = new int[ScriptTable.Count];
+                        var buf = new char[4096];
+                        foreach (string line in File.ReadLines(path))
+                        {
+                            string t = line.Length > 4000 ? line.Substring(0, 4000) : line;
+                            TextNormalizer.Normalize(t, buf, counts, default, out _);
+                        }
+                        long total = counts.Sum(x => (long)x);
+                        uint declared = ScriptTable.MaskOf(l.Scripts);
+                        long own = 0;
+                        for (int s = 1; s < ScriptTable.Count; s++) if ((declared & (1u << s)) != 0) own += counts[s];
+                        string top = string.Join(" ", Enumerable.Range(1, ScriptTable.Count - 1).OrderByDescending(s => counts[s]).Take(3).Where(s => counts[s] > 0).Select(s => $"{ScriptTable.Name((byte)s)}={counts[s] * 100.0 / total:F1}%"));
+                        Console.WriteLine($"{l.Code,-10} declared {own * 100.0 / Math.Max(1, total),5:F1}%  {top}");
+                    }
+                    return 0;
+                }
             default:
                 Console.WriteLine("Commands: fetch, tune <spec>...");
                 return cmd == "help" ? 0 : 2;
