@@ -15,14 +15,14 @@ internal sealed class ModelParams
     /// <summary>Grams kept per language, per order.</summary>
     public int[] Keep = { 300, 2000, 3000, 3000, 3000, 1500, 1500, 1500 };
     public double Lambda = 0.7;
-    public bool Cross = true;
+    public bool Cross = false;
     /// <summary>For languages without cross-word statistics: the unseen value of those grams is the global unseen value plus this.</summary>
     public float XNeutral = 4f;
     public int MinCount = 2;
     /// <summary>Log probability of an unseen gram: lowest stored value minus this.</summary>
     public float[] Delta = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
     public float[] Weights = { 1.2f, 1.1f, 1.0f, 0.9f, 0.8f, 0.6f, 0.5f, 0.4f };
-    public float T0 = 2.33f, T1 = 2.5f;
+    public float T0 = 0.35f, T1 = 3.25f;
 
     public ModelParams Clone()
     {
@@ -38,16 +38,20 @@ internal sealed class ModelParams
 
     public int[] HanKeep = { 4000, 12000, 6000, 3000, 1500, 500, 500, 500 };
 
+    public int HanExtra = 2, LatinExtra = 0, CyrlExtra = 0;
+
     public int BucketBitsFor(byte group, int languages)
     {
-        if (group == ScriptTable.Hani) return BucketBits + 2;
+        if (group == ScriptTable.Hani) return BucketBits + HanExtra;
+        if (group == ScriptTable.Latn) return BucketBits + LatinExtra;
+        if (group == ScriptTable.Cyrl) return BucketBits + CyrlExtra;
         if (languages == 1) return BucketBits - 2;
         if (languages <= 4) return BucketBits - 1;
         return BucketBits;
     }
 
     public override string ToString() =>
-        $"bits={BucketBits} vb={ValueBits} lambda={Lambda} cross={Cross} xn={XNeutral} keep=[{string.Join(",", Keep)}] min={MinCount} delta=[{string.Join(",", Delta)}] w=[{string.Join(",", Weights)}] T={T0},{T1}";
+        $"bits={BucketBits}(+han {HanExtra}, latin {LatinExtra}, cyrl {CyrlExtra}) vb={ValueBits} lambda={Lambda} cross={Cross} xn={XNeutral} keep=[{string.Join(",", Keep)}] min={MinCount} delta=[{string.Join(",", Delta)}] w=[{string.Join(",", Weights)}] T={T0},{T1}";
 }
 
 /// <summary>Builds the model file from n-gram statistics.</summary>

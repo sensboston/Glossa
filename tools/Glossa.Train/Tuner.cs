@@ -226,7 +226,7 @@ internal sealed class Tuner
         Console.WriteLine($"Calibration samples: {samples.Count}");
         double best = double.MaxValue;
         (float, float) bt = (1, 0);
-        for (float t0 = 0.5f; t0 <= 30; t0 *= 1.15f)
+        for (float t0 = 0.1f; t0 <= 30; t0 *= 1.15f)
             for (float t1 = 0; t1 <= 8; t1 += 0.25f)
             {
                 double nll = Nll(samples, t0, t1);
@@ -276,6 +276,9 @@ internal sealed class Tuner
             switch (k)
             {
                 case "bits": p.BucketBits = int.Parse(v); break;
+                case "bh": p.HanExtra = int.Parse(v); break;
+                case "bl": p.LatinExtra = int.Parse(v); break;
+                case "bc": p.CyrlExtra = int.Parse(v); break;
                 case "vb": p.ValueBits = int.Parse(v); break;
                 case "min": p.MinCount = int.Parse(v); break;
                 case "keep": p.Keep = Ints(v); break;
