@@ -14,6 +14,7 @@ public sealed class LanguageDetector
 
     private const int StateCount = 4;
     internal static float SwitchPenalty = 20f;
+    internal static float WordMargin = 60f;
 
     private static readonly Lazy<LanguageDetector> s_default = new(() => new LanguageDetector(Model.Embedded, null));
 
@@ -318,17 +319,25 @@ public sealed class LanguageDetector
 
         if (grp.WordSlots != null && wordHashes.Length > 0)
         {
+            // Words only matter for languages that are close to the best one by the n-gram score; the others get the
+            // all-words-unseen value, which is the lowest word score they could have had.
             int vb = _model.WordValueBits;
+            float best = float.NegativeInfinity;
+            for (int k = 0; k < m; k++) if (scores[members[k]] > best) best = scores[members[k]];
+            float limit = best - WordMargin;
             for (int k = 0; k < m; k++)
             {
                 int j = loc[k];
-                int size = grp.WordSize[j];
-                int off = grp.WordOffset[j];
                 int fsum = 0, ffound = 0;
-                foreach (uint h in wordHashes)
+                if (scores[members[k]] >= limit)
                 {
-                    int v = GramBuffer.WordLookup(grp.WordSlots, off, size, h, vb);
-                    if (v != 0) { fsum += v; ffound++; }
+                    int size = grp.WordSize[j];
+                    int off = grp.WordOffset[j];
+                    foreach (uint h in wordHashes)
+                    {
+                        int v = GramBuffer.WordLookup(grp.WordSlots, off, size, h, vb);
+                        if (v != 0) { fsum += v; ffound++; }
+                    }
                 }
                 scores[members[k]] += grp.WordParams[j * 3] * ffound + grp.WordParams[j * 3 + 1] * fsum + grp.WordParams[j * 3 + 2] * (wordHashes.Length - ffound);
             }
