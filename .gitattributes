@@ -1,0 +1,15 @@
+* text=auto eol=lf
+# Test data is compared byte by byte: never convert line endings.
+testdata/** -text
+*.cs text eol=lf
+*.sln text eol=crlf
+*.slnx text eol=lf
+*.png binary
+*.jpg binary
+*.tif binary
+*.gif binary
+*.webp binary
+*.jp2 binary
+*.bmp binary
+*.pnm binary
+*.pdf binary

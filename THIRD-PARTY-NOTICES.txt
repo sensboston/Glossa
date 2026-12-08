@@ -1,0 +1,21 @@
+THIRD-PARTY NOTICES
+===================
+
+Glossa language models (src/Glossa/Models/glossa.bin)
+-----------------------------------------------------
+
+The statistical models are derived from the *.training_text files of the project
+tesseract-ocr/langdata_lstm:
+
+    https://github.com/tesseract-ocr/langdata_lstm
+    pinned commit 07930fd9f246622c26eb5de794d9212ceac432d3
+
+That project is licensed under the Apache License, Version 2.0
+(http://www.apache.org/licenses/LICENSE-2.0). Only aggregate character n-gram
+statistics are stored in the model; no part of the original texts is included.
+
+Glossa.Eval (evaluation tool, not shipped in the package)
+---------------------------------------------------------
+
+The evaluation tool may reference comparison packages (see tools/Glossa.Eval). They
+are used only to produce docs/ACCURACY.md and are never part of the Glossa library.

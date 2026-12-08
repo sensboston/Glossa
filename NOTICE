@@ -1,0 +1,7 @@
+Glossa
+Copyright (c) 2026 sensboston
+
+This product includes language models derived from the training texts of
+tesseract-ocr/langdata_lstm (https://github.com/tesseract-ocr/langdata_lstm),
+commit 07930fd9f246622c26eb5de794d9212ceac432d3, licensed under the Apache License 2.0.
+See THIRD-PARTY-NOTICES.txt.

@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
+    <RootNamespace>Glossa</RootNamespace>
+    <AssemblyName>Glossa</AssemblyName>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <IsAotCompatible>true</IsAotCompatible>
+    <IsTrimmable>true</IsTrimmable>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Glossa</PackageId>
+    <Version>0.1.0</Version>
+    <Description>A small, fast, fully managed language identification library for .NET. No dependencies, no native code, NativeAOT and trimming friendly. Handles short text, OCR noise and restricted candidate sets.</Description>
+    <PackageTags>language-detection;language-identification;ocr;nlp;ngram</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Glossa.Tests" />
+    <InternalsVisibleTo Include="Glossa.Train" />
+    <InternalsVisibleTo Include="Glossa.Eval" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Models\glossa.bin" LogicalName="Glossa.Models.glossa.bin" Condition="Exists('Models\glossa.bin')" />
+    <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+  </ItemGroup>
+
+</Project>

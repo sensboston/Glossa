@@ -1,0 +1,7 @@
+data/
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+artifacts/
