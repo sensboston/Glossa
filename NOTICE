@@ -5,3 +5,10 @@ This product includes language models derived from the training texts of
 tesseract-ocr/langdata_lstm (https://github.com/tesseract-ocr/langdata_lstm),
 commit 07930fd9f246622c26eb5de794d9212ceac432d3, licensed under the Apache License 2.0.
 See THIRD-PARTY-NOTICES.txt.
+
+The models are also derived from sentences of the Leipzig Corpora Collection
+(https://wortschatz-leipzig.de), licensed under CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/). See THIRD-PARTY-NOTICES.txt for the corpus names.
+
+The evaluation tool uses sentences from Tatoeba (https://tatoeba.org), licensed under CC BY 2.0 FR
+(a subset under CC0). They are used for testing only and are not part of the model or the package.

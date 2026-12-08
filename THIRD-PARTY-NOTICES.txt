@@ -14,6 +14,67 @@ That project is licensed under the Apache License, Version 2.0
 (http://www.apache.org/licenses/LICENSE-2.0). Only aggregate character n-gram
 statistics are stored in the model; no part of the original texts is included.
 
+Leipzig Corpora Collection (training data, aggregate statistics in glossa.bin)
+-----------------------------------------------------------------------------
+
+One corpus per language, downloaded from https://downloads.wortschatz-leipzig.de/corpora/. License: CC BY 4.0
+(http://creativecommons.org/licenses/by/4.0/); the license is stated in the REST API description of the
+Leipzig Corpora Collection (https://api.wortschatz-leipzig.de, field "license"). The archives themselves
+carry no license file.
+
+Citation: D. Goldhahn, T. Eckart, U. Quasthoff: Building Large Monolingual Dictionaries at the Leipzig Corpora
+Collection: From 100 to 200 Languages. In: Proceedings of the 8th International Language Resources and
+Evaluation Conference (LREC 2012).
+
+Only the *-sentences.txt file of each archive is used. Corpora (language code in the model order is the first
+part of the name, except nor/nob, fas/pes, fil/tgl, kur/ckb, lav/lvs which use the Leipzig code):
+
+    afr_wikipedia_2021_100K, amh_wikipedia_2021_30K, ara_wikipedia_2021_100K,
+    asm_wikipedia_2021_100K, aze_wikipedia_2021_100K, bel_wikipedia_2021_300K,
+    ben_wikipedia_2021_100K, bos_wikipedia_2021_300K, bre_wikipedia_2021_100K,
+    bul_wikipedia_2021_300K, cat_wikipedia_2021_300K, ceb_wikipedia_2021_100K,
+    ces_wikipedia_2021_300K, cos_wikipedia_2021_10K, cym_wikipedia_2021_100K,
+    dan_wikipedia_2021_300K, deu_wikipedia_2021_100K, div_wikipedia_2021_30K,
+    ell_wikipedia_2021_300K, eng_wikipedia_2016_100K, epo_wikipedia_2021_100K,
+    est_wikipedia_2014_100K, eus_wikipedia_2021_100K, fao_mixed_2013_100K,
+    pes_wikipedia_2021_100K, tgl_wikipedia_2021_100K, fin_wikipedia_2021_100K,
+    fra_wikipedia_2021_100K, fry_wikipedia_2021_100K, gle_wikipedia_2021_30K,
+    glg_wikipedia_2021_300K, guj_wikipedia_2021_100K, hat_wikipedia_2021_30K,
+    heb_wikipedia_2021_100K, hin_wikipedia_2021_100K, hrv_wikipedia_2021_300K,
+    hun_wikipedia_2021_100K, hye_wikipedia_2021_100K, ind_wikipedia_2021_300K,
+    isl_wikipedia_2021_100K, ita_wikipedia_2021_100K, jav_wikipedia_2021_100K,
+    jpn_wikipedia_2021_100K, kan_wikipedia_2021_100K, kat_wikipedia_2021_100K,
+    kaz_wikipedia_2021_100K, kir_wikipedia_2021_100K, kor_wikipedia_2021_100K,
+    ckb_wikipedia_2021_100K, lat_wikipedia_2021_100K, lvs_wikipedia_2021_100K,
+    lit_wikipedia_2021_100K, ltz_wikipedia_2021_100K, mal_wikipedia_2021_100K,
+    mar_wikipedia_2021_100K, mkd_wikipedia_2021_100K, mlt_web_2012_100K,
+    mon_wikipedia_2021_100K, mri_web_2011_100K, msa_wikipedia_2021_300K,
+    nep_wikipedia_2021_100K, nld_wikipedia_2021_100K, nor_wikipedia_2021_300K,
+    oci_wikipedia_2021_100K, ori_wikipedia_2021_100K, pan_wikipedia_2021_100K,
+    pol_wikipedia_2021_100K, por_wikipedia_2021_300K, pus_news_2020_100K,
+    que_wikipedia_2021_10K, ron_wikipedia_2021_100K, rus_wikipedia_2021_300K,
+    san_wikipedia_2021_100K, sin_wikipedia_2021_100K, slk_wikipedia_2021_300K,
+    slv_wikipedia_2021_100K, snd_wikipedia_2021_100K, spa_wikipedia_2021_300K,
+    sqi_wikipedia_2021_100K, srp_wikipedia_2021_300K, sun_wikipedia_2021_30K,
+    swa_wikipedia_2021_100K, swe_wikipedia_2021_300K, tam_wikipedia_2021_100K,
+    tel_wikipedia_2021_100K, tgk_wikipedia_2021_100K, tha_wikipedia_2021_10K,
+    tur_wikipedia_2021_100K, uig_wikipedia_2021_30K, ukr_wikipedia_2021_300K,
+    urd_wikipedia_2021_100K, uzb_wikipedia_2021_100K, vie_wikipedia_2021_100K,
+    yid_wikipedia_2021_30K, yor_wikipedia_2021_10K
+
+Serbian in Latin script (srp_latn) is made from srp_wikipedia_2021_300K by transliteration. No Leipzig
+corpus was used for the languages without an entry above (they use the langdata texts only).
+
+Tatoeba (test data of Glossa.Eval, not part of the model)
+---------------------------------------------------------
+
+Per-language sentence exports from https://downloads.tatoeba.org/exports/per_language/. Tatoeba sentences are
+published under CC BY 2.0 FR (https://creativecommons.org/licenses/by/2.0/fr/); a subset is released under
+CC0 (the exports directory has a separate sentences_CC0 file). Contributors: https://tatoeba.org.
+The license statement comes from the Tatoeba project terms; the project site is not an allowed download host
+of this repository's tooling, so it was not fetched, and the exports page itself carries no license text.
+The sentences are downloaded on demand by `Glossa.Train fetch-tatoeba` and are not redistributed here.
+
 Glossa.Eval (evaluation tool, not shipped in the package)
 ---------------------------------------------------------
 
