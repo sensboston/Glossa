@@ -113,14 +113,14 @@ internal sealed partial class Report
         P("## Tatoeba (independent natural-text benchmark)");
         P();
         P("Sentences from the Tatoeba per-language exports (`downloads.tatoeba.org`, CC BY 2.0 FR; a subset is CC0). They were never used for training or tuning. Up to 500 sentences per language, fixed seed, languages with at least 10 sentences: " +
-          $"{langs.Length} languages, {sentences} sentences. \"Full\" is the whole sentence, 30 / 20 / 10 cut it at a word boundary within that many characters; \"5%\" adds synthetic OCR errors. Accuracy is the macro average over languages, in percent; a prediction is right when the ISO 639-3 codes match (Chinese, Norwegian, Kurdish and Serbian script variants count as one language). \"Before\" is the model trained on the langdata word lists only (the previous version); \"after\" is the current model (langdata mixed with Leipzig sentences).");
+          $"{langs.Length} languages, {sentences} sentences. \"Full\" is the whole sentence, 30 / 20 / 10 cut it at a word boundary within that many characters; \"5%\" adds synthetic OCR errors. Accuracy is the macro average over languages, in percent; a prediction is right when the ISO 639-3 codes match (Chinese, Norwegian, Kurdish and Serbian script variants count as one language). \"Round 2\" is the previous model (n-grams from langdata mixed with Leipzig sentences); \"round 3\" is the current one (plus whole-word tables, 8-bit Cyrillic values).");
         P();
         var after = LanguageDetector.Default;
         P($"### Glossa on all its languages ({langs.Length} of them have Tatoeba data)");
         P();
         P("| Model | Noise | Full | 30 | 20 | 10 |");
         P("|---|---|---:|---:|---:|---:|");
-        foreach (var (name, det) in new[] { ("before", Before()), ("after", after) })
+        foreach (var (name, det) in new[] { ("round 2", Before()), ("round 3", after) })
             foreach (double rate in new[] { 0.0, 0.05 })
                 P($"| {name} | {(rate == 0 ? "clean" : "5%")} | {Row4(Systems.Glossa("Glossa " + name, det), "tat", tat, langs, rate)} |");
         P();
@@ -135,8 +135,8 @@ internal sealed partial class Report
         var lingua = Systems.LinguaDetector("Lingua", keys.Select(k => _linguaByKey[k]), _linguaKeys);
         var systems = new[]
         {
-            Systems.Glossa("Glossa before", BeforeRestricted(codes)),
-            Systems.Glossa("Glossa after", LanguageDetector.Create(codes)),
+            Systems.Glossa("Glossa round 2", BeforeRestricted(codes)),
+            Systems.Glossa("Glossa round 3", LanguageDetector.Create(codes)),
             lingua,
         };
         foreach (var d in systems)
@@ -153,8 +153,8 @@ internal sealed partial class Report
         var coreCodes = core.Select(l => l.Code).ToArray();
         var coreSystems = new[]
         {
-            Systems.Glossa("Glossa before", BeforeRestricted(coreCodes)),
-            Systems.Glossa("Glossa after", LanguageDetector.Create(coreCodes)),
+            Systems.Glossa("Glossa round 2", BeforeRestricted(coreCodes)),
+            Systems.Glossa("Glossa round 3", LanguageDetector.Create(coreCodes)),
             Systems.LinguaDetector("Lingua", coreKeys.Where(_linguaByKey.ContainsKey).Select(k => _linguaByKey[k]), _linguaKeys),
             NtcDetector(null),
         };
@@ -180,8 +180,8 @@ internal sealed partial class Report
                 label = "";
             }
             var cs = sl.Select(l => l.Code).ToArray();
-            Line(Systems.Glossa("Glossa before", BeforeRestricted(cs)), sl);
-            Line(Systems.Glossa("Glossa after", LanguageDetector.Create(cs)), sl);
+            Line(Systems.Glossa("Glossa round 2", BeforeRestricted(cs)), sl);
+            Line(Systems.Glossa("Glossa round 3", LanguageDetector.Create(cs)), sl);
             var ll = sl.Where(l => _linguaByKey.ContainsKey(Systems.Canon(l.Iso6393))).ToArray();
             if (ll.Length >= 2)
             {
@@ -191,11 +191,11 @@ internal sealed partial class Report
         }
         P();
 
-        P("### Per language (Tatoeba, Glossa after, all languages)");
+        P("### Per language (Tatoeba, Glossa round 3, all languages)");
         P();
         P("| Code | Sentences | Full | 30 | 10 | Most confused with (full) |");
         P("|---|---:|---:|---:|---:|---|");
-        var key = Systems.Glossa("Glossa after", after);
+        var key = Systems.Glossa("Glossa round 3", after);
         foreach (var l in langs)
         {
             string truth = Systems.Canon(l.Iso6393);
@@ -260,10 +260,10 @@ internal sealed partial class Report
         var lingua = Systems.LinguaDetector("Lingua", keys.Select(k => _linguaByKey[k]), _linguaKeys);
         var all = new (DetectorUnderTest D, LanguageInfo[] L, string Tag)[]
         {
-            (Systems.Glossa("Glossa before (all languages)", Before()), langs, "all"),
-            (Systems.Glossa("Glossa after (all languages)", LanguageDetector.Default), langs, "all"),
-            (Systems.Glossa("Glossa before (shared set)", BeforeRestricted(codes)), sh, "shared"),
-            (Systems.Glossa("Glossa after (shared set)", LanguageDetector.Create(codes)), sh, "shared"),
+            (Systems.Glossa("Glossa round 2 (all languages)", Before()), langs, "all"),
+            (Systems.Glossa("Glossa round 3 (all languages)", LanguageDetector.Default), langs, "all"),
+            (Systems.Glossa("Glossa round 2 (shared set)", BeforeRestricted(codes)), sh, "shared"),
+            (Systems.Glossa("Glossa round 3 (shared set)", LanguageDetector.Create(codes)), sh, "shared"),
             (lingua, sh, "shared"),
         };
         foreach (var (d, ls, _) in all)

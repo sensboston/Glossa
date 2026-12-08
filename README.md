@@ -3,10 +3,10 @@
 A small, fast, fully managed language identification library for .NET (net8.0 and net10.0).
 
 - 113 languages, identified by Tesseract codes (`eng`, `rus`, `chi_sim`, `uzb_cyrl` ...), so the answer plugs straight into an OCR pipeline.
-- One embedded model of 1.7 MB. No dependencies, no native code, no unsafe code, no reflection. NativeAOT and trimming friendly (no warnings).
+- One embedded model of 2.3 MB. No dependencies, no native code, no unsafe code, no reflection. NativeAOT and trimming friendly (no warnings).
 - Built for short text, text with OCR errors, and a restricted set of candidate languages ("the user ticked rus and eng").
 - Mixed text: `DetectSpans` splits a text into runs of one language, `DetectShares` gives the share of each language ("rus 0.82, eng 0.18").
-- Fast: about 13 to 20 microseconds for a 100-character text over all languages on one core (5 microseconds with three candidates), 30 to 50 times faster than Lingua here. Thread-safe.
+- Fast: about 25 to 40 microseconds for a 100-character text over all languages on one core (8 microseconds with three candidates), about 25 times faster than Lingua here. Thread-safe.
 
 ## Quick start
 
@@ -38,14 +38,14 @@ Macro average over languages, percent. The main benchmark is Tatoeba (natural se
 
 | System | clean | 5% noise |
 |---|---|---|
-| Glossa | 92.2 / 91.5 / 88.5 / 73.9 | 91.0 / 90.0 / 86.3 / 71.2 |
+| Glossa | 93.5 / 92.9 / 90.7 / 77.5 | 92.3 / 91.5 / 88.4 / 74.3 |
 | Lingua 2.0.0 | 92.6 / 91.7 / 88.5 / 72.2 | 89.5 / 88.0 / 83.7 / 68.2 |
 
 **Tatoeba, NTextCat Core14 languages (14), full / 30 / 20 / 10 characters**
 
 | System | clean | 5% noise |
 |---|---|---|
-| Glossa | 94.6 / 93.6 / 90.5 / 78.1 | 93.3 / 92.1 / 88.6 / 75.2 |
+| Glossa | 95.6 / 94.9 / 92.4 / 81.7 | 94.6 / 93.4 / 90.7 / 78.3 |
 | Lingua | 94.8 / 93.8 / 90.9 / 76.7 | 92.4 / 90.5 / 86.9 / 72.9 |
 | NTextCat 0.3.65 | 92.1 / 90.8 / 87.0 / 70.8 | 90.9 / 89.1 / 85.0 / 68.9 |
 
@@ -53,26 +53,26 @@ Macro average over languages, percent. The main benchmark is Tatoeba (natural se
 
 | Candidates | Glossa | Lingua |
 |---|---|---|
-| rus, ukr, bel, bul, srp | 85.7 / 85.0 / 64.1 | 88.8 / 88.3 / 69.2 |
-| spa, por, glg, cat | 91.3 / 89.0 / 68.8 | 95.6 / 94.3 / 75.0 (3 languages) |
-| dan, nor, swe | 86.6 / 84.3 / 62.1 | 82.3 / 79.4 / 60.1 |
-| ces, slk | 91.0 / 90.2 / 76.2 | 94.7 / 94.1 / 78.8 |
-| msa, ind | 60.8 / 58.6 / 51.4 | 69.7 / 67.0 / 60.4 |
-| eng, fra, deu | 99.4 / 99.1 / 89.8 | 99.3 / 99.1 / 86.5 |
+| rus, ukr, bel, bul, srp | 87.1 / 86.6 / 68.8 | 88.8 / 88.3 / 69.2 |
+| spa, por, glg, cat | 93.8 / 92.5 / 73.2 | 95.6 / 94.3 / 75.0 (3 languages) |
+| dan, nor, swe | 88.7 / 86.6 / 63.7 | 82.3 / 79.4 / 60.1 |
+| ces, slk | 93.9 / 93.2 / 79.1 | 94.7 / 94.1 / 78.8 |
+| msa, ind | 67.7 / 64.1 / 52.2 | 69.7 / 67.0 / 60.4 |
+| eng, fra, deu | 99.9 / 99.8 / 92.6 | 99.3 / 99.1 / 86.5 |
 
-(hrv / bos / srp_latn: Tatoeba has only hrv and bos, and their sentences are practically the same language: about 52% for Glossa and 55% for Lingua.)
+(hrv / bos / srp_latn: Tatoeba has only hrv and bos, and to an n-gram model they are the same language: about 52% for Glossa and 55% for Lingua.)
 
-**Leipzig test split** (10% of the Leipzig sentences, never used for training; 67 shared languages), 10 / 30 / 100 characters: Glossa 72.4 / 91.4 / 97.2, Lingua 71.4 / 89.5 / 95.9.
+**Leipzig test split** (10% of the Leipzig sentences, never used for training; 67 shared languages), 10 / 30 / 100 characters: Glossa 75.0 / 93.2 / 97.4, Lingua 71.4 / 89.5 / 95.9.
 
-**101 hand-written sentences:** Glossa 99.0% full, 95.0% cut to 30 characters; on the 94 sentences in Lingua's languages Glossa 98.9% / 95.7%, Lingua 100% / 98.9%.
+**101 hand-written sentences:** Glossa 99.0% full, 96.0% cut to 30 characters; on the 94 sentences in Lingua's languages Glossa 98.9% / 96.8%, Lingua 100% / 98.9%.
 
 Where Glossa loses, honestly:
 
-- Very short text (about 10 characters, a single word) is unreliable: about 70% on Tatoeba. Restrict the candidates when you can.
-- Close languages: hrv / bos / srp_latn, msa / ind, dan / nor, spa / glg / por, rus / ukr / bel and ell / grc are confused at short lengths. Lingua is ahead on msa / ind, on Cyrillic Slavic and on spa / por / cat.
+- Very short text (about 10 characters, a single word) is unreliable: about 75% on Tatoeba. Restrict the candidates when you can.
+- Close languages: hrv / bos / srp_latn, msa / ind, dan / nor, spa / glg / por, rus / ukr / bel and ell / grc are confused at short lengths. Lingua is still ahead on msa / ind (at short length), Cyrillic Slavic and spa / por / cat at full length.
 - Tatoeba tests also show two data effects, not model errors: Tatoeba's Inuktitut is in Latin script (ours is Canadian syllabics) and its Javanese is partly in Javanese script (not in the script table).
 - Languages with a tiny training sample (afr, ara, kur, amh) are weak.
-- Glossa is about 40 times smaller and 30 to 50 times faster than Lingua.
+- Glossa is about 30 times smaller and about 25 times faster than Lingua.
 
 ## Languages
 
@@ -82,7 +82,7 @@ Afrikaans, Albanian, Amharic, Arabic, Armenian, Assamese, Azerbaijani (Latin, Cy
 
 ## How it works
 
-Script filter (which scripts the letters belong to), then a character n-gram naive Bayes model (n = 1 to 5, inside words), one 4-bit hashed table per script group, a softmax with a calibrated temperature for the confidence. Details: [docs/MODEL.md](docs/MODEL.md).
+Script filter (the script with most of the letters decides which languages compete), then a character n-gram naive Bayes model (n = 1 to 5, inside words) plus a table of the most frequent whole words per language, one 4-bit hashed table per script group (8-bit for Cyrillic), a softmax with a calibrated temperature for the confidence. Details: [docs/MODEL.md](docs/MODEL.md).
 
 ## Repository
 

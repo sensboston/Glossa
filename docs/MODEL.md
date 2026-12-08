@@ -59,6 +59,52 @@ Cross-word grams (3 to 5 characters with a space between two letters, three extr
 
 Larger tables were measured too: one more bucket bit for the Latin group (and a smaller Cyrillic table) gives the model 2.5 MB and +0.2 to +0.7 points on validation; not taken, the model stays at 1.8 MB.
 
+## Round 3 experiments (validation only)
+
+All numbers are validation accuracy, macro average over languages, at 10 / 20 / 30 / 50 / 100 characters; "groups" are the restricted candidate sets on the Leipzig validation windows at 10 / 30 / 100 characters. Test splits and Tatoeba were not used for any decision here.
+
+**E1, whole words.** Per language the N most frequent whole words (natural text mixed with the word lists, like the grams) go into a hashed table of 16-bit entries (4-bit quantized log probability, 12-bit key check), only in script groups with at least two languages. The score gets `ww x sum over words` (found: stored value, unseen: one common value, lowest stored word value minus `wd`). Words are only looked up for languages within 60 nats of the best n-gram score in their group; the others get the all-unseen value (23 instead of 40 microseconds per 100 characters, same accuracy).
+
+| Setting | Size KB | langdata val | Leipzig val |
+|---|---:|---|---|
+| none (round 2) | 1771 | 64.9 / 81.7 / 89.7 / 95.9 / 98.7 | 71.4 / 85.8 / 91.8 / 95.5 / 97.5 |
+| N=1000, ww=0.5 | 2057 | 65.4 / 82.2 / 90.2 / 96.0 / 98.8 | 72.0 / 86.3 / 92.2 / 95.7 / 97.6 |
+| N=1000, ww=1 | 2057 | 65.6 / 82.4 / 90.4 / 96.1 / 98.8 | 72.5 / 86.6 / 92.6 / 95.9 / 97.6 |
+| N=1000, ww=2 | 2057 | 66.1 / 82.9 / 90.7 / 96.4 / 99.0 | 73.3 / 87.3 / 93.0 / 96.0 / 97.7 |
+| N=1000, ww=3 | 2057 | 66.3 / 83.2 / 91.0 / 96.6 / 99.0 | 73.4 / 87.6 / 93.1 / 96.0 / 97.9 |
+| N=1000, ww=4 | 2057 | 66.6 / 83.4 / 91.2 / 96.6 / 99.1 | 73.5 / 87.8 / 93.2 / 96.1 / 98.0 |
+| N=1000, ww=1, 8-bit values | 2057 | 65.6 / 82.4 / 90.4 / 96.1 / 98.8 | 72.4 / 86.6 / 92.6 / 95.9 / 97.6 |
+| N=1500, ww=3 | 2193 | 66.6 / 83.4 / 91.2 / 96.7 / 99.1 | 74.0 / 88.0 / 93.3 / 96.1 / 97.9 |
+| **N=1500, ww=3, wd=3** | 2193 | 67.1 / 83.8 / 91.4 / 96.7 / 99.2 | 74.0 / 88.2 / 93.4 / 96.2 / 98.0 |
+| N=2000, ww=3, wd=3 | 2330 | 67.5 / 84.0 / 91.6 / 96.8 / 99.1 | 74.3 / 88.5 / 93.5 / 96.3 / 97.9 |
+| N=3000, ww=1 | 2611 | 66.0 / 82.8 / 90.8 / 96.5 / 99.0 | 72.8 / 87.0 / 92.9 / 96.0 / 97.7 |
+
+Kept: N=1500 (natural-text languages; 300 for languages with word lists only), ww=3, wd=3, 4-bit values. N=2000 is a little better but does not fit the size limit together with E2; more weight is better up to 3 to 4.
+
+Restricted groups on Leipzig validation windows (10 / 30 / 100 characters):
+
+| Group | none (round 2) | words (N=1500, ww=3, wd=3) |
+|---|---|---|
+| rus ukr bel bul srp | 75.3 / 95.7 / 99.7 | 76.3 / 95.3 / 99.7 |
+| spa por glg cat | 55.0 / 86.7 / 99.2 | 57.1 / 90.8 / 100.0 |
+| dan nor swe | 67.2 / 89.4 / 99.4 | 70.0 / 92.8 / 99.4 |
+| ces slk | 79.2 / 96.7 / 100.0 | 78.3 / 95.8 / 100.0 |
+| hrv srp_latn bos | 42.8 / 47.2 / 56.1 | 43.3 / 48.9 / 60.0 |
+| msa ind | 52.5 / 61.7 / 75.8 | 54.2 / 65.8 / 83.3 |
+| eng fra deu | 85.0 / 98.3 / 99.4 | 88.3 / 98.9 / 99.4 |
+
+Words help most where whole function words differ (msa/ind +7.5 at 100 characters, spa/por/glg/cat +4 at 30, dan/nor/swe +3.4 at 30); the Cyrillic Slavic set and ces/slk were already near their ceiling on this data and did not move. hrv / srp_latn / bos stays at about 50%: the three corpora are one language to this model (see below).
+
+**E2, Cyrillic table capacity.** 2^16 rows instead of 2^15 (4-bit, +193 KB) and 8-bit values at 2^15 rows (+229 KB) gave the same: rus group 78.0 / 95.7 / 100.0 and 78.3 / 95.3 / 99.7 against 76.3 / 95.3 / 99.7, all languages 74.1 / 88.3 / 93.4 / 96.2 / 98.0 against 74.0 / 88.2 / 93.4 / 96.2 / 98.0. Kept: 8-bit values for the Cyrillic group (collisions are not the limit, the quantization of close languages seems to be). It pays for its bytes only on that group at 10 characters (+2 points). Arabic was not changed (7 languages, no sign of a problem).
+
+**E3, cross-word grams together with words.** 74.0 / 88.5 / 93.4 / 96.1 / 97.9 on Leipzig validation against 74.0 / 88.2 / 93.4 / 96.2 / 98.0 without; langdata validation 66.7 / 83.3 / 90.9 / 96.2 / 99.0 against 67.1 / 83.8 / 91.4 / 96.7 / 99.2; collisions 25.5% against 20.5%. A tie on natural text and worse on word lists: rejected again.
+
+**E4, mixed-script lines.** The cause was not the new training or calibration: the n-gram score of a language is a sum of log probabilities of all grams; for a line in two scripts each language scores its own script's grams normally and the other script's grams at the unseen value, so the winner is the language whose scale (per-letter score on its own text: rus -31.3, eng -28.3, deu -29.1, ukr -31.6 nats in the final round-2 model, -32.0, -28.9, -30.2, -32.4 before) and letter count win, not the one with the larger share of letters. English has a 3 nats per letter advantage over Russian, so near-ties go to English. The per-letter scales moved by about 0.7 to 1 nat between the two models and the eval counted the line's majority language by characters including spaces, which is a weak proxy for letters; I did not separate how much of the 89.5% to 70% drop each of these caused, since the semantics were wrong either way. Now `Detect` scores only the languages of the script group with the most letters, which is the rule of `DetectShares`, and `DetectBest` of a mixed line agrees with the shares (unit test `MixedScriptTextGoesToTheLanguageWithMostLetters`).
+
+**msa / ind data check.** 100K Leipzig sentences each (msa: Malay Wikipedia 2021, ind: Indonesian Wikipedia 2021). Per 1000 sentences, msa / ind: boleh 32.8 / 1.4, kerana 29.6 / 0.1, wang 3.4 / 0.3, pejabat 4.9 / 1.7, kerajaan 13.5 / 5.9; bisa 0.9 / 17.1, karena 1.2 / 38.8, uang 0.2 / 3.2, kantor 0.1 / 3.1. So the corpora are mostly clean and clearly different; the Indonesian markers appear in about 3% of the msa sentences (Malay Wikipedia has articles written in Indonesian; one of 12 random msa sentences shown was Indonesian). The corpus is a small part of the problem; the two languages share most of their vocabulary and most Tatoeba sentences have no marker word. Word features lifted the pair from 75.8% to 83.3% at 100 characters on validation.
+
+**hrv / bos / srp_latn.** The validation accuracy of this group is about 50% at every length (56 to 60% at 100). The Leipzig Croatian and Bosnian Wikipedias are the same standard language to an n-gram model, and srp_latn is a transliteration of Serbian Cyrillic text. No feature of this kind can separate them; use a restricted candidate set that has only one of them.
+
 ## Tuning notes
 
 Tuned on validation lines only: bucket bits (14: 0.8 MB, 96.4% at 100 chars; 15: 1.7 MB, 98 to 99%; 16: 3.3 MB, +0.5%), 4 or 8 bit values (no gain from 8), grams kept per order, unseen margin (0.5 to 2.5, flat), order weights (flat), minimum count (2 vs 3: 2 better), the switch penalty (3 to 30) and the confidence temperature.
