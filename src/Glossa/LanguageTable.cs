@@ -107,7 +107,6 @@ swa|sw|swa|Swahili|Latn
 swe|sv|swe|Swedish|Latn
 syr||syr|Syriac|Syrc
 tam|ta|tam|Tamil|Taml
-tat|tt|tat|Tatar|Cyrl
 tel|te|tel|Telugu|Telu
 tgk|tg|tgk|Tajik|Cyrl
 tha|th|tha|Thai|Thai

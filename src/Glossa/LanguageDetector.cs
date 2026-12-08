@@ -62,6 +62,8 @@ public sealed class LanguageDetector
         _languages = list.ToArray();
     }
 
+    internal LanguageInfo[] ModelLanguages() => _model.Languages;
+
     /// <summary>The languages this detector can return, in table order.</summary>
     public IReadOnlyList<LanguageInfo> Languages => _languages;
 
@@ -112,6 +114,33 @@ public sealed class LanguageDetector
         {
             if (rented != null) ArrayPool<char>.Shared.Return(rented);
         }
+    }
+
+    /// <summary>Raw scores for tuning: candidate language ids, their scores and the letter count.</summary>
+    internal bool TryScore(ReadOnlySpan<char> text, out ushort[] cand, out float[] scores, out int letters)
+    {
+        cand = Array.Empty<ushort>();
+        scores = Array.Empty<float>();
+        letters = 0;
+        if (text.Length > MaxDetectLength) text = text.Slice(0, MaxDetectLength);
+        text = TextNormalizer.EnsureNfc(text, out _);
+        char[] buf = new char[TextNormalizer.Capacity(text.Length)];
+        Span<int> scriptCounts = stackalloc int[ScriptTable.Count];
+        int n = TextNormalizer.Normalize(text, buf, scriptCounts, default, out _);
+        if (n == 0) return false;
+        for (int s = 1; s < ScriptTable.Count; s++) letters += scriptCounts[s];
+        if (letters == 0) return false;
+        uint eligible = 0;
+        for (int s = 1; s < ScriptTable.Count; s++)
+            if (scriptCounts[s] >= letters * MinScriptShare) eligible |= 1u << s;
+        var list = new List<ushort>();
+        for (int i = 0; i < _allowed.Length; i++)
+            if (_allowed[i] && (_model.ScriptMask[i] & eligible) != 0) list.Add((ushort)i);
+        if (list.Count == 0) return false;
+        cand = list.ToArray();
+        scores = new float[cand.Length];
+        ScoreNormalized(buf.AsSpan(0, n), cand, scores);
+        return true;
     }
 
     /// <summary>Returns the best language, or null when there is none or its confidence is below the threshold.</summary>
