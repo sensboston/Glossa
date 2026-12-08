@@ -21,6 +21,7 @@
 
   <ItemGroup>
     <Compile Include="..\Glossa.Train\Corpus.cs" Link="Corpus.cs" />
+    <Compile Include="..\..\tests\Glossa.Tests\Sentences.cs" Link="Sentences.cs" />
   </ItemGroup>
 
 </Project>

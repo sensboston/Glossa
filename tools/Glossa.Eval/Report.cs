@@ -60,6 +60,7 @@ internal sealed class Report
         Comparison();
         NTextCatTable();
         Scenarios();
+        Natural();
         Mixed();
         SpeedAndSize();
         PerLanguage();
@@ -219,6 +220,56 @@ internal sealed class Report
     {
         P($"| {scenario} | {d.Name} | {langs.Length} | {Pct(Accuracy(d, langs, 10, 0, truth))} | {Pct(Accuracy(d, langs, 30, 0, truth))} | {Pct(Accuracy(d, langs, 100, 0, truth))} | {Pct(Accuracy(d, langs, 30, 0.05, truth))} |");
     }
+
+    private static readonly (string Code, string Text)[] HardSentences =
+    {
+        ("afr", "Die vinnige bruin jakkals spring oor die lui hond langs die rivier."),
+        ("ind", "Saya ingin memesan meja untuk dua orang besok malam, terima kasih."),
+        ("amh", "ፈጣኑ ቡናማ ቀበሮ በወንዙ ዳርቻ ላይ ሰነፍ ውሻን ዘለለ።"),
+        ("ell", "Η γρήγορη καφέ αλεπού πηδά πάνω από το τεμπέλικο σκυλί δίπλα στο ποτάμι."),
+        ("hrv", "Brza smeđa lisica skače preko lijenog psa na obali rijeke."),
+    };
+
+    private void Natural()
+    {
+        P("## Natural sentences (independent check)");
+        P();
+        P("The held-out data above comes from the same generator as the training data, which favours Glossa against systems trained on other text. As an independent check, here are hand-written ordinary sentences (the 96 sentences of the unit tests plus 5 that Glossa is known to miss: afr, ind, amh, ell, hrv). Accuracy is the share of sentences, micro average; \"first 30\" cuts each sentence at a word boundary within 30 characters; \"5%\" adds synthetic OCR errors to the full sentence. Only sentences in languages shared with Lingua are used for the Lingua comparison, and both systems are restricted to the shared set.");
+        P();
+        var all = Glossa.Tests.Sentences.All.Concat(HardSentences).ToArray();
+        var shared = _data.Langs.Where(l => _linguaByKey.ContainsKey(Systems.Canon(l.Iso6393))).ToArray();
+        var keys = shared.Select(l => Systems.Canon(l.Iso6393)).Distinct().ToArray();
+        var codeToLang = _data.Langs.ToDictionary(l => l.Code);
+        var glossaAll = Systems.GlossaExact("Glossa (all 113 languages)", LanguageDetector.Default);
+        var glossaShared = Systems.Glossa("Glossa (shared set)", LanguageDetector.Create(shared.Select(l => l.Code)));
+        var lingua = Systems.LinguaDetector("Lingua", keys.Select(k => _linguaByKey[k]), _linguaKeys);
+        var sharedSentences = all.Where(x => keys.Contains(Systems.Canon(codeToLang[x.Code].Iso6393))).ToArray();
+
+        P("| System | Sentences | Full | First 30 chars | 5% errors |");
+        P("|---|---:|---:|---:|---:|");
+        string[] Variants(string text, int v) => new[] { text }.Select(t => v == 0 ? t : v == 1 ? First30(t) : Noise.Apply(t, 0.05, 99)).ToArray();
+        void Line(DetectorUnderTest d, (string Code, string Text)[] set, Func<string, string> truth)
+        {
+            var cells = new List<string>();
+            for (int v = 0; v < 3; v++)
+            {
+                int ok = 0;
+                foreach (var (code, text) in set)
+                    if (d.Detect(Variants(text, v)[0]) == truth(code)) ok++;
+                cells.Add(Pct((double)ok / set.Length));
+            }
+            P($"| {d.Name} | {set.Length} | {string.Join(" | ", cells)} |");
+        }
+        Line(glossaAll, all, c => c);
+        Line(glossaShared, sharedSentences, c => Systems.Canon(codeToLang[c].Iso6393));
+        Line(lingua, sharedSentences, c => Systems.Canon(codeToLang[c].Iso6393));
+        var wrong = all.Where(x => glossaAll.Detect(x.Text) != x.Code).Select(x => $"{x.Code} (got {glossaAll.Detect(x.Text)})");
+        P();
+        P("Glossa misses on full sentences: " + string.Join(", ", wrong) + ".");
+        P();
+    }
+
+    private static string First30(string text) => Glossa.Train.Corpus.Windows(new[] { text }, 30, 1).FirstOrDefault() ?? text;
 
     private void Mixed()
     {
