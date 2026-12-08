@@ -36,7 +36,7 @@ foreach (var share in detector.DetectShares("Мы пошли в кино. The fi
 
 ## Accuracy
 
-Macro average over languages, percent. The main benchmark is Tatoeba (natural sentences that were never used for training or tuning), up to 500 sentences per language; "30 / 20 / 10" cut each sentence at a word boundary within that many characters; "5%" adds synthetic OCR errors. Full tables, per-language results, restricted sets, the Leipzig test split and the exact method are in [docs/ACCURACY.md](docs/ACCURACY.md).
+Macro average over languages, percent. The main benchmark is Tatoeba (natural sentences that were never used for training or tuning), up to 500 sentences per language; "30 / 20 / 10" cut each sentence at a word boundary within that many characters; "5%" adds synthetic OCR errors. Full tables, per-language results, restricted sets, the Leipzig test split and the exact method are in [docs/ACCURACY.md](https://github.com/sensboston/Glossa/blob/main/docs/ACCURACY.md).
 
 **Tatoeba, 69 languages shared with Lingua (every system sees only these), full / 30 / 20 / 10 characters**
 
@@ -82,11 +82,11 @@ Where Glossa loses, honestly:
 
 Afrikaans, Albanian, Amharic, Arabic, Armenian, Assamese, Azerbaijani (Latin, Cyrillic), Basque, Belarusian, Bengali, Bosnian, Breton, Bulgarian, Burmese, Catalan, Cebuano, Cherokee, Chinese (Simplified, Traditional), Corsican, Croatian, Czech, Danish, Dhivehi, Dutch, Dzongkha, English, Esperanto, Estonian, Faroese, Filipino, Finnish, French, Galician, Georgian, German, Greek, Ancient Greek, Gujarati, Haitian Creole, Hebrew, Hindi, Hungarian, Icelandic, Indonesian, Inuktitut, Irish, Italian, Japanese, Javanese, Kannada, Kazakh, Khmer, Korean, Kurdish (Kurmanji, Sorani), Kyrgyz, Lao, Latin, Latvian, Lithuanian, Luxembourgish, Macedonian, Malay, Malayalam, Maltese, Maori, Marathi, Mongolian, Nepali, Norwegian, Occitan, Odia, Pashto, Persian, Polish, Portuguese, Punjabi, Quechua, Romanian, Russian, Sanskrit, Scottish Gaelic, Serbian (Cyrillic, Latin), Sindhi, Sinhala, Slovak, Slovenian, Spanish, Sundanese, Swahili, Swedish, Syriac, Tajik, Tamil, Telugu, Thai, Tibetan, Tigrinya, Tongan, Turkish, Uyghur, Ukrainian, Urdu, Uzbek (Latin, Cyrillic), Vietnamese, Welsh, Western Frisian, Yiddish, Yoruba.
 
-`LanguageDetector.Default.Languages` lists them with ISO 639-1 / 639-3 codes, names and scripts. `LanguageDetector.TryGetLanguage("uzb_cyrl", out var info)` looks one up by its Tesseract code. Entries of the source data that were left out, and why: [docs/MODEL.md](docs/MODEL.md).
+`LanguageDetector.Default.Languages` lists them with ISO 639-1 / 639-3 codes, names and scripts. `LanguageDetector.TryGetLanguage("uzb_cyrl", out var info)` looks one up by its Tesseract code. Entries of the source data that were left out, and why: [docs/MODEL.md](https://github.com/sensboston/Glossa/blob/main/docs/MODEL.md).
 
 ## How it works
 
-Script filter (the script with most of the letters decides which languages compete), then a character n-gram naive Bayes model (n = 1 to 5, inside words) plus a table of the most frequent whole words per language, one 4-bit hashed table per script group (8-bit for Cyrillic), a softmax with a calibrated temperature for the confidence. Details: [docs/MODEL.md](docs/MODEL.md).
+Script filter (the script with most of the letters decides which languages compete), then a character n-gram naive Bayes model (n = 1 to 5, inside words) plus a table of the most frequent whole words per language, one 4-bit hashed table per script group (8-bit for Cyrillic), a softmax with a calibrated temperature for the confidence. Details: [docs/MODEL.md](https://github.com/sensboston/Glossa/blob/main/docs/MODEL.md).
 
 ## Repository
 
