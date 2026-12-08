@@ -1,6 +1,7 @@
 using System;
 using System.Buffers;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 
 namespace Glossa;
 
@@ -34,6 +35,30 @@ public sealed class LanguageDetector
     {
         ArgumentNullException.ThrowIfNull(languageCodes);
         return new LanguageDetector(Model.Embedded, languageCodes);
+    }
+
+    /// <summary>
+    /// Creates a detector restricted to the given candidate languages. Results never contain other languages.
+    /// </summary>
+    /// <param name="languageCodes">Tesseract language codes, for example "rus", "eng".</param>
+    /// <exception cref="ArgumentException">A code is unknown, or the list is empty.</exception>
+    public static LanguageDetector Create(params string[] languageCodes)
+    {
+        ArgumentNullException.ThrowIfNull(languageCodes);
+        return new LanguageDetector(Model.Embedded, languageCodes);
+    }
+
+    /// <summary>Looks up a built-in language by its Tesseract code (case-sensitive, for example "rus", "chi_sim").</summary>
+    /// <param name="code">The Tesseract language code.</param>
+    /// <param name="language">The language, or null when the code is unknown.</param>
+    /// <returns>True when the code is known.</returns>
+    public static bool TryGetLanguage(string code, [NotNullWhen(true)] out LanguageInfo? language)
+    {
+        ArgumentNullException.ThrowIfNull(code);
+        var model = Model.Embedded;
+        int id = model.FindCode(code);
+        language = id < 0 ? null : model.Languages[id];
+        return language != null;
     }
 
     internal LanguageDetector(Model model, IEnumerable<string>? codes)

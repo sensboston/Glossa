@@ -29,6 +29,30 @@ public class ApiTests
         Assert.Contains("xxx", ex.Message);
         Assert.Throws<ArgumentException>(() => LanguageDetector.Create(Array.Empty<string>()));
         Assert.Throws<ArgumentNullException>(() => LanguageDetector.Create(null!));
+        Assert.Throws<ArgumentNullException>(() => LanguageDetector.Create((IEnumerable<string>)null!));
+    }
+
+    [Fact]
+    public void ParamsOverloadMatchesEnumerable()
+    {
+        var a = LanguageDetector.Create("rus", "eng");
+        var b = LanguageDetector.Create(new List<string> { "rus", "eng" });
+        Assert.Equal(a.Languages.Select(l => l.Code), b.Languages.Select(l => l.Code));
+        Assert.Equal(new[] { "eng", "rus" }, a.Languages.Select(l => l.Code).OrderBy(c => c, StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void TryGetLanguageFindsBuiltInCodes()
+    {
+        Assert.True(LanguageDetector.TryGetLanguage("uzb_cyrl", out var uzb));
+        Assert.Equal("uzb", uzb.Iso6393);
+        Assert.Contains("Cyrl", uzb.Scripts);
+        Assert.True(LanguageDetector.TryGetLanguage("rus", out var rus));
+        Assert.Same(LanguageDetector.Default.Languages.Single(l => l.Code == "rus"), rus);
+        Assert.False(LanguageDetector.TryGetLanguage("xxx", out var none));
+        Assert.Null(none);
+        Assert.False(LanguageDetector.TryGetLanguage("RUS", out _));
+        Assert.Throws<ArgumentNullException>(() => LanguageDetector.TryGetLanguage(null!, out _));
     }
 
     [Fact]

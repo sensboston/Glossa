@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build
+        run: dotnet build tests/Glossa.Tests -c Release
+      - name: Test
+        run: dotnet test tests/Glossa.Tests -c Release --no-build --blame-hang-timeout 10m
+
+  aot:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            rid: linux-x64
+            exe: ConsoleDemo
+          - os: windows-latest
+            rid: win-x64
+            exe: ConsoleDemo.exe
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish NativeAOT (warnings are errors)
+        shell: bash
+        run: dotnet publish samples/ConsoleDemo -c Release -r ${{ matrix.rid }} -o out
+      - name: Smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./out/${{ matrix.exe }} "Это обычное русское предложение." | tee ru.txt
+          head -1 ru.txt | grep -q '^rus '
+          ./out/${{ matrix.exe }} "The quick brown fox jumps over the lazy dog." | tee en.txt
+          head -1 en.txt | grep -q '^eng '
+
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Pack
+        run: dotnet pack src/Glossa -c Release -o pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: pkg/*.nupkg

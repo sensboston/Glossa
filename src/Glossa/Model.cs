@@ -7,7 +7,7 @@ using System.Text;
 namespace Glossa;
 
 /// <summary>Thrown when a model file is damaged or has an unsupported format.</summary>
-public sealed class ModelFormatException : Exception
+internal sealed class ModelFormatException : Exception
 {
     /// <summary>Creates the exception.</summary>
     public ModelFormatException(string message) : base(message) { }

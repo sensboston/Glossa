@@ -19,7 +19,7 @@ var best = LanguageDetector.Default.DetectBest("Это обычное русск
 Console.WriteLine($"{best?.Language.Code} {best?.Confidence:P0}");   // rus 100 %
 
 // Only the languages the user selected:
-var detector = LanguageDetector.Create(new[] { "rus", "eng", "ukr" });
+var detector = LanguageDetector.Create("rus", "eng", "ukr");
 foreach (var score in detector.Detect("Привет, how are you?", maxResults: 3))
     Console.WriteLine($"{score.Language.Code} {score.Confidence:P0}");
 
@@ -80,7 +80,7 @@ Where Glossa loses, honestly:
 
 Afrikaans, Albanian, Amharic, Arabic, Armenian, Assamese, Azerbaijani (Latin, Cyrillic), Basque, Belarusian, Bengali, Bosnian, Breton, Bulgarian, Burmese, Catalan, Cebuano, Cherokee, Chinese (Simplified, Traditional), Corsican, Croatian, Czech, Danish, Dhivehi, Dutch, Dzongkha, English, Esperanto, Estonian, Faroese, Filipino, Finnish, French, Galician, Georgian, German, Greek, Ancient Greek, Gujarati, Haitian Creole, Hebrew, Hindi, Hungarian, Icelandic, Indonesian, Inuktitut, Irish, Italian, Japanese, Javanese, Kannada, Kazakh, Khmer, Korean, Kurdish (Kurmanji, Sorani), Kyrgyz, Lao, Latin, Latvian, Lithuanian, Luxembourgish, Macedonian, Malay, Malayalam, Maltese, Maori, Marathi, Mongolian, Nepali, Norwegian, Occitan, Odia, Pashto, Persian, Polish, Portuguese, Punjabi, Quechua, Romanian, Russian, Sanskrit, Scottish Gaelic, Serbian (Cyrillic, Latin), Sindhi, Sinhala, Slovak, Slovenian, Spanish, Sundanese, Swahili, Swedish, Syriac, Tajik, Tamil, Telugu, Thai, Tibetan, Tigrinya, Tongan, Turkish, Uyghur, Ukrainian, Urdu, Uzbek (Latin, Cyrillic), Vietnamese, Welsh, Western Frisian, Yiddish, Yoruba.
 
-`LanguageDetector.Default.Languages` lists them with ISO 639-1 / 639-3 codes, names and scripts. Entries of the source data that were left out, and why: [docs/MODEL.md](docs/MODEL.md).
+`LanguageDetector.Default.Languages` lists them with ISO 639-1 / 639-3 codes, names and scripts. `LanguageDetector.TryGetLanguage("uzb_cyrl", out var info)` looks one up by its Tesseract code. Entries of the source data that were left out, and why: [docs/MODEL.md](docs/MODEL.md).
 
 ## How it works
 

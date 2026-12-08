@@ -12,7 +12,9 @@
 
   <PropertyGroup>
     <PackageId>Glossa</PackageId>
-    <Version>0.1.0</Version>
+    <Version>1.0.0</Version>
+    <RepositoryUrl>https://github.com/sensboston/Glossa</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/sensboston/Glossa</PackageProjectUrl>
     <Description>A small, fast, fully managed language identification library for .NET. No dependencies, no native code, NativeAOT and trimming friendly. Handles short text, OCR noise and restricted candidate sets.</Description>
     <PackageTags>language-detection;language-identification;ocr;nlp;ngram</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
