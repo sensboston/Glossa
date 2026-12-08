@@ -1,6 +1,8 @@
-<img src="docs/icon-512.png" width="96" align="right" alt="Glossa">
+<img src="https://raw.githubusercontent.com/sensboston/Glossa/main/docs/icon-512.png" width="96" align="right" alt="Glossa">
 
 # Glossa
+
+[![CI](https://github.com/sensboston/Glossa/actions/workflows/ci.yml/badge.svg)](https://github.com/sensboston/Glossa/actions/workflows/ci.yml)
 
 A small, fast, fully managed language identification library for .NET (net8.0 and net10.0).
 
