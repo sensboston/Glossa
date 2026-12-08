@@ -6,7 +6,7 @@ A small, fast, fully managed language identification library for .NET (net8.0 an
 - One embedded model of 1.7 MB. No dependencies, no native code, no unsafe code, no reflection. NativeAOT and trimming friendly (no warnings).
 - Built for short text, text with OCR errors, and a restricted set of candidate languages ("the user ticked rus and eng").
 - Mixed text: `DetectSpans` splits a text into runs of one language, `DetectShares` gives the share of each language ("rus 0.82, eng 0.18").
-- Fast: about 40 microseconds for a 100-character text over all languages on one core, less for a restricted set. Thread-safe.
+- Fast: about 13 to 20 microseconds for a 100-character text over all languages on one core (5 microseconds with three candidates), 30 to 50 times faster than Lingua here. Thread-safe.
 
 ## Quick start
 
@@ -34,14 +34,43 @@ foreach (var share in detector.DetectShares("Мы пошли в кино. The fi
 
 Macro average over languages, percent. Held-out lines of the training corpus (word lists with web noise, not prose), cut to the given number of characters; "5% noise" adds synthetic OCR errors. Full tables, per-language results and the exact method are in [docs/ACCURACY.md](docs/ACCURACY.md).
 
-ACCURACY_TABLE
+**Shared languages with Lingua (69 languages; every system sees only these)**
+
+| System | clean 10 / 30 / 100 chars | 5% noise 10 / 30 / 100 chars |
+|---|---|---|
+| Glossa | 69.0 / 92.0 / 98.8 | 66.6 / 90.5 / 98.7 |
+| Lingua 2.0.0 | 66.0 / 87.0 / 94.9 | 62.4 / 84.3 / 94.1 |
+
+**NTextCat Core14 languages (14 languages)**
+
+| System | clean 10 / 30 / 100 chars | 5% noise 10 / 30 / 100 chars |
+|---|---|---|
+| Glossa | 64.6 / 88.7 / 99.3 | 63.1 / 87.5 / 99.3 |
+| Lingua 2.0.0 | 66.7 / 88.1 / 98.6 | 63.9 / 85.1 / 98.1 |
+| NTextCat 0.3.65 | 48.2 / 63.8 / 82.9 | 47.8 / 63.2 / 82.7 |
+
+**Restricted candidate sets, Glossa** (clean 10 / 30 / 100 chars)
+
+| Candidates | Glossa | Lingua (languages it supports) |
+|---|---|---|
+| rus, ukr, bel, bul, srp | 74.4 / 98.2 / 100 | 73.6 / 98.0 / 100 |
+| spa, por, glg, cat | 58.2 / 87.0 / 98.8 | 66.7 / 93.7 / 100 (no glg; Glossa on the same three: 64.3 / 93.7 / 99.7) |
+| dan, nor, swe | 59.0 / 85.0 / 98.0 | 59.3 / 83.0 / 97.3 |
+| ces, slk | 79.0 / 94.5 / 100 | 77.5 / 96.5 / 99.0 |
+| hrv, srp_latn, bos | 51.3 / 77.0 / 93.0 | 31.0 / 38.7 / 44.7 |
+| msa, ind | 67.5 / 84.5 / 96.0 | 64.5 / 78.0 / 92.0 |
+| eng, fra, deu | 72.7 / 93.0 / 100 | 74.3 / 91.3 / 98.7 |
+
+**Mixed Russian and English lines** (candidates rus and eng): 96.7% of language changes found, 100% of letters assigned to the right language, share error 0. With all 113 languages: 96.3% of letters right.
+
+**Hand-written sentences** (outside the training distribution, 94 sentences in languages shared with Lingua): Glossa 96.8% on full sentences, 93.6% on the first 30 characters; Lingua 100% and 98.9%.
 
 Where Glossa loses, honestly:
 
 - Very short text (about 10 characters, a single word) is unreliable: two thirds of the held-out 10-character samples are right. Restrict the candidates when you can.
 - Close languages: hrv / bos / srp_latn, msa / ind, dan / nor, spa / glg / por, and ell / grc (the Modern Greek training sample is poor) are confused at short lengths.
 - Languages with a tiny training sample (afr, ara, kur, amh) are weak.
-- On hand-written sentences from outside the training distribution Lingua is better than Glossa, mostly at 30 characters or less (see the "Natural sentences" table in docs/ACCURACY.md). Glossa is about 40 times smaller and 15 to 25 times faster.
+- On hand-written sentences from outside the training distribution Lingua is better than Glossa, mostly at 30 characters or less (see the "Natural sentences" table in docs/ACCURACY.md). Glossa is about 40 times smaller and 30 to 50 times faster.
 
 ## Languages
 
