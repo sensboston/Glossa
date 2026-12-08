@@ -299,10 +299,10 @@ Single thread, texts of up to 100 characters (after warm-up, best of three one-s
 
 | System | Languages | Texts/sec | Microseconds per text | Model size |
 |---|---:|---:|---:|---|
-| Glossa | 113 | 27791 | 36.0 | 2.33 MB |
-| Glossa (shared set) | 72 | 37356 | 26.8 | 2.33 MB |
-| Lingua | 69 | 1000 | 1000.1 | 69.9 MB |
-| NTextCat | 14 | 1085 | 922.0 | 2.37 MB |
+| Glossa | 113 | 73508 | 13.6 | 2.33 MB |
+| Glossa (shared set) | 72 | 78093 | 12.8 | 2.33 MB |
+| Lingua | 69 | 1567 | 638.0 | 69.9 MB |
+| NTextCat | 14 | 2592 | 385.8 | 2.37 MB |
 
 Glossa also has the built-in 100-character benchmark in tests/Glossa.Tests (a loose bound) and a restricted-set case: with a few candidates it is much faster than the all-language figure.
 
