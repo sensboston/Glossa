@@ -205,7 +205,16 @@ public class ScoringPathTests
             Assert.True(small.TryScore(text, out var cs, out var ss, out _));
             var map = new Dictionary<ushort, float>();
             for (int i = 0; i < cf.Length; i++) map[cf[i]] = sf[i];
-            for (int i = 0; i < cs.Length; i++) Assert.Equal(map[cs[i]], ss[i]);
+            // Word scores are only computed for languages close to the best one, so compare the close ones.
+            float best = sf.Max();
+            int compared = 0;
+            for (int i = 0; i < cs.Length; i++)
+            {
+                if (map[cs[i]] < best - 30) continue;
+                Assert.Equal(map[cs[i]], ss[i]);
+                compared++;
+            }
+            Assert.True(compared > 0);
         }
     }
 }
