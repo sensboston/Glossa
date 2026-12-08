@@ -71,7 +71,7 @@ internal static class MixedEval
                 }
             }
             if (trueTotal > 0) shareErr += Math.Abs(trueA / trueTotal - predA / Math.Max(1, predTotal));
-            string topTruth = truth.GroupBy(t => t.Lang).OrderByDescending(g => g.Sum(t => t.End - t.Start)).First().Key;
+            string topTruth = truth.GroupBy(t => t.Lang).OrderByDescending(g => g.Sum(t => text.Substring(t.Start, t.End - t.Start).Count(char.IsLetter))).First().Key;
             var best = det.DetectBest(text);
             if (best != null && best.Value.Language.Code == topTruth) topRight++;
         }

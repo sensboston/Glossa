@@ -55,6 +55,28 @@ internal static class Program
                     }
                     return 0;
                 }
+            case "scale":
+                {
+                    // Average score per letter of the right language on its own text: the scale differs between
+                    // languages and between the two models, which is why scores of different scripts cannot be compared.
+                    var models = new[] { ("before", new LanguageDetector(Model.Load(File.ReadAllBytes(Path.Combine(dataDir, "model_before.bin"))), null)), ("after", LanguageDetector.Default) };
+                    foreach (var (name, det) in models)
+                        foreach (string code in new[] { "rus", "eng", "deu", "ukr" })
+                        {
+                            var lines = File.ReadAllLines(Path.Combine(dataDir, "test_leipzig", code + ".txt")).Take(300).ToArray();
+                            double sum = 0; int n = 0;
+                            int id = Array.FindIndex(det.ModelLanguages(), l => l.Code == code);
+                            foreach (string l in lines)
+                            {
+                                if (!det.TryScore(l, out var cand, out var scores, out int letters)) continue;
+                                int k = Array.IndexOf(cand, (ushort)id);
+                                if (k < 0) continue;
+                                sum += scores[k] / letters; n++;
+                            }
+                            Console.WriteLine($"{name} {code}: score per letter {sum / n:F2}");
+                        }
+                    return 0;
+                }
             case "report":
                 {
                     string root = Path.GetDirectoryName(dataDir)!;

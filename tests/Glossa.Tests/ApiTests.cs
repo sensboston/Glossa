@@ -138,6 +138,23 @@ public class ApiTests
     }
 
     [Fact]
+    public void MixedScriptTextGoesToTheLanguageWithMostLetters()
+    {
+        const string ru = "Мы решили сегодня вечером пойти в кино, потому что погода была плохая";
+        const string en = "The film was really good and everybody enjoyed it a lot, especially the ending";
+        foreach (var det in new[] { LanguageDetector.Default, LanguageDetector.Create(new[] { "rus", "eng" }) })
+        {
+            // Two thirds Russian, one third English, in both orders, and the reverse.
+            Assert.Equal("rus", det.DetectBest(ru + ". " + en.Substring(0, 30) + " " + ru)!.Value.Language.Code);
+            Assert.Equal("eng", det.DetectBest(en + ". " + ru.Substring(0, 25) + " " + en)!.Value.Language.Code);
+            Assert.Equal("rus", det.DetectBest(en.Substring(0, 25) + ". " + ru + " " + ru)!.Value.Language.Code);
+            // Same rule as the shares.
+            string text = ru + ". " + en.Substring(0, 30) + " " + ru;
+            Assert.Equal(det.DetectShares(text)[0].Language.Code, det.DetectBest(text)!.Value.Language.Code);
+        }
+    }
+
+    [Fact]
     public void ParallelDetectEqualsSequential()
     {
         var texts = Sentences.All.Select(x => x.Text).ToArray();

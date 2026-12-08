@@ -12,7 +12,6 @@ public sealed class LanguageDetector
     /// <summary>The longest text that <see cref="Detect"/> looks at, in UTF-16 code units. The rest is ignored.</summary>
     public const int MaxDetectLength = 16384;
 
-    private const double MinScriptShare = 0.1;
     private const int StateCount = 4;
     internal static float SwitchPenalty = 20f;
 
@@ -62,13 +61,38 @@ public sealed class LanguageDetector
         _languages = list.ToArray();
     }
 
+    /// <summary>
+    /// The scripts whose languages are scored: the script group with the most letters that has a language in this
+    /// detector. Text in several scripts is therefore decided by the share of letters, the same rule as
+    /// <see cref="DetectShares"/>; letters of the other scripts count against nobody (a mixed line is not scored
+    /// by how well each language explains the foreign letters).
+    /// </summary>
+    private uint EligibleScripts(ReadOnlySpan<int> scriptCounts)
+    {
+        Span<int> byGroup = stackalloc int[ScriptTable.Count];
+        byGroup.Clear();
+        for (int s = 1; s < ScriptTable.Count; s++) byGroup[ScriptTable.GroupOf((byte)s)] += scriptCounts[s];
+        while (true)
+        {
+            int best = 0;
+            for (int g = 1; g < ScriptTable.Count; g++) if (byGroup[g] > byGroup[best]) best = g;
+            if (byGroup[best] == 0) return 0;
+            uint mask = 0;
+            for (int s = 1; s < ScriptTable.Count; s++)
+                if (ScriptTable.GroupOf((byte)s) == best) mask |= 1u << s;
+            for (int i = 0; i < _allowed.Length; i++)
+                if (_allowed[i] && (_model.ScriptMask[i] & mask) != 0) return mask;
+            byGroup[best] = 0;
+        }
+    }
+
     internal LanguageInfo[] ModelLanguages() => _model.Languages;
 
     /// <summary>The languages this detector can return, in table order.</summary>
     public IReadOnlyList<LanguageInfo> Languages => _languages;
 
     /// <summary>
-    /// Scores the candidate languages for a text. Candidates are the languages whose script is present in the text.
+    /// Scores the candidate languages for a text. Candidates are the languages of the script that has most of the letters of the text (the rule of <see cref="DetectShares"/>).
     /// </summary>
     /// <param name="text">The text. Only the first <see cref="MaxDetectLength"/> characters are used.</param>
     /// <param name="maxResults">The largest number of results, at least 1.</param>
@@ -95,9 +119,7 @@ public sealed class LanguageDetector
             for (int s = 1; s < ScriptTable.Count; s++) letters += scriptCounts[s];
             if (letters == 0) return Array.Empty<LanguageScore>();
 
-            uint eligible = 0;
-            for (int s = 1; s < ScriptTable.Count; s++)
-                if (scriptCounts[s] >= letters * MinScriptShare) eligible |= 1u << s;
+            uint eligible = EligibleScripts(scriptCounts);
 
             Span<ushort> cand = stackalloc ushort[_allowed.Length];
             int cc = 0;
@@ -130,9 +152,7 @@ public sealed class LanguageDetector
         if (n == 0) return false;
         for (int s = 1; s < ScriptTable.Count; s++) letters += scriptCounts[s];
         if (letters == 0) return false;
-        uint eligible = 0;
-        for (int s = 1; s < ScriptTable.Count; s++)
-            if (scriptCounts[s] >= letters * MinScriptShare) eligible |= 1u << s;
+        uint eligible = EligibleScripts(scriptCounts);
         var list = new List<ushort>();
         for (int i = 0; i < _allowed.Length; i++)
             if (_allowed[i] && (_model.ScriptMask[i] & eligible) != 0) list.Add((ushort)i);
