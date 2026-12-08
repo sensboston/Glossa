@@ -40,6 +40,7 @@ internal static class Program
                         var r = tuner.Evaluate(p);
                         Console.WriteLine($"{p}\n  size={r.Size / 1024} KB coll={r.Collisions:P1} acc10..100: " +
                             string.Join(" ", r.Macro.Select(x => x.ToString("P1"))) + "\n  leipzig-val: " + string.Join(" ", r.MacroL.Select(x => x.ToString("P1"))) + $" natural: full {r.NaturalFull:P1} cut30 {r.NaturalCut:P1}");
+                        Console.WriteLine("  groups@10/30/100 (leipzig val): " + string.Join("  ", r.Scenarios.Select(x => $"{x.Name.Split('/')[0]}.. {x.Acc[0] * 100:F1}/{x.Acc[1] * 100:F1}/{x.Acc[2] * 100:F1}")));
                         if (Environment.GetEnvironmentVariable("GLOSSA_WORST") != null)
                             Console.WriteLine("  worst@100: " + string.Join(" ", r.PerLang.OrderBy(kv => kv.Value[4]).Take(40).Select(kv => $"{kv.Key}:{kv.Value[4]:P0}")));
                         Console.WriteLine("  confusions@100: " + string.Join(" ", tuner.Confusions.OrderByDescending(kv => kv.Value).Take(40).Select(kv => $"{kv.Key}={kv.Value}")));
@@ -64,7 +65,7 @@ internal static class Program
                     string outPath = Path.Combine(Path.GetDirectoryName(dataDir)!, "src", "Glossa", "Models", "glossa.bin");
                     Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
                     File.WriteAllBytes(outPath, bytes);
-                    Console.WriteLine($"{p}\nWrote {outPath}: {bytes.Length} bytes, {st.Entries} entries, {(double)st.Collisions / st.Entries:P1} collisions");
+                    Console.WriteLine($"{p}\nWrote {outPath}: {bytes.Length} bytes, {st.Entries} entries, {(double)st.Collisions / st.Entries:P1} collisions\nComponents: gram tables {st.TableBytes / 1024} KB, word tables {st.WordBytes / 1024} KB, other (header, language table, parameters) {(bytes.Length - st.TableBytes - st.WordBytes) / 1024} KB");
                     return 0;
                 }
             case "scripts":

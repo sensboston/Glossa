@@ -104,4 +104,47 @@ internal static class GramBuffer
             }
         }
     }
+
+    /// <summary>Hash of a whole word (letters only, no padding): FNV-1a with the word marker as the order.</summary>
+    public static uint WordHash(ReadOnlySpan<char> word)
+    {
+        uint h = 2166136261u;
+        foreach (char c in word) h = (h ^ c) * 16777619u;
+        return Finish(h, 31);
+    }
+
+    /// <summary>Writes the hashes of the words of a normalized text (" w1 w2 "); returns the count.</summary>
+    public static int WordHashes(ReadOnlySpan<char> norm, Span<uint> dest)
+    {
+        int n = 0, i = 1;
+        while (i < norm.Length)
+        {
+            int j = i;
+            while (j < norm.Length && norm[j] != ' ') j++;
+            if (j > i && n < dest.Length) dest[n++] = WordHash(norm.Slice(i, j - i));
+            i = j + 1;
+        }
+        return n;
+    }
+
+    /// <summary>
+    /// Looks a word hash up in an open-addressing table of 16-bit entries (value in the low bits, key check above).
+    /// Returns the stored value (1 and up) or 0.
+    /// </summary>
+    public static int WordLookup(ushort[] slots, int offset, int size, uint hash, int valueBits)
+    {
+        if (size == 0) return 0;
+        int fpBits = 16 - valueBits;
+        uint fp = ((hash * 0x9E3779B1u) >> 16) & ((1u << fpBits) - 1);
+        int idx = (int)(((ulong)hash * (uint)size) >> 32);
+        int mask = (1 << valueBits) - 1;
+        for (int probe = 0; probe < size; probe++)
+        {
+            int e = slots[offset + idx];
+            if (e == 0) return 0;
+            if ((e >> valueBits) == fp) return e & mask;
+            if (++idx == size) idx = 0;
+        }
+        return 0;
+    }
 }

@@ -12,6 +12,12 @@ internal sealed class ModelParams
     /// <summary>Bucket bits of a group with five or more languages.</summary>
     public int BucketBits = 15;
     public int ValueBits = 4;
+    public int CyrlValueBits = 8;   // 0 = same as ValueBits
+    public int ValueBitsFor(byte group) => group == ScriptTable.Cyrl && CyrlValueBits != 0 ? CyrlValueBits : ValueBits;
+    /// <summary>Most frequent whole words kept per language (natural text / word lists only); 0 = no word feature.</summary>
+    public int WordN = 1500, WordNLists = 300;
+    public float WordWeight = 3f, WordDelta = 3f;
+    public int WordValueBits = 4;
     /// <summary>Grams kept per language, per order.</summary>
     public int[] Keep = { 300, 2000, 3000, 3000, 3000, 1500, 1500, 1500 };
     public double Lambda = 0.7;
@@ -22,7 +28,7 @@ internal sealed class ModelParams
     /// <summary>Log probability of an unseen gram: lowest stored value minus this.</summary>
     public float[] Delta = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
     public float[] Weights = { 1.2f, 1.1f, 1.0f, 0.9f, 0.8f, 0.6f, 0.5f, 0.4f };
-    public float T0 = 0.35f, T1 = 3.25f;
+    public float T0 = 2.86f, T1 = 3.25f;
 
     public ModelParams Clone()
     {
@@ -81,6 +87,8 @@ internal static class ModelBuilder
         foreach (float x in p.Weights) w.Write(x);
         w.Write(p.T0);
         w.Write(p.T1);
+        w.Write(p.WordWeight);
+        w.Write((byte)p.WordValueBits);
         foreach (int i in ids)
         {
             w.Write((byte)langs[i].Code.Length);
@@ -102,6 +110,20 @@ internal static class ModelBuilder
             }
         }
 
+        // Unseen word value: the same for every language (lowest stored word value of any language minus a margin).
+        double wordUnseen = 0;
+        if (p.WordN > 0 || p.WordNLists > 0)
+        {
+            foreach (int i in ids)
+            {
+                var lc = counts[i]!;
+                var top = SelectWords(lc, p);
+                if (top.Length == 0) continue;
+                wordUnseen = Math.Min(wordUnseen, Math.Log(top[^1].Count / Math.Max(1.0, lc.WordTotal)));
+            }
+            wordUnseen -= p.WordDelta;
+        }
+
         foreach (var g in groups)
         {
             var members = g.ToArray();
@@ -109,13 +131,14 @@ internal static class ModelBuilder
             int bits = p.BucketBitsFor(g.Key, members.Length);
             int buckets = 1 << bits;
             uint mask = (uint)buckets - 1;
-            int stride = p.ValueBits == 4 ? (members.Length + 1) / 2 : members.Length;
+            int gvb = p.ValueBitsFor(g.Key);
+            int stride = gvb == 4 ? (members.Length + 1) / 2 : members.Length;
             var table = new byte[(long)buckets * stride];
             w.Write((byte)bits);
-            w.Write((byte)p.ValueBits);
+            w.Write((byte)gvb);
             w.Write((ushort)members.Length);
             foreach (int i in members) w.Write((ushort)modelId[i]);
-            int levels = (1 << p.ValueBits) - 1;
+            int levels = (1 << gvb) - 1;
 
             var prm = new List<float>();
             for (int k = 0; k < members.Length; k++)
@@ -141,7 +164,7 @@ internal static class ModelBuilder
                         if (v > levels) v = levels;
                         int bucket = (int)(top[e].Hash & mask);
                         stats.Entries++;
-                        if (p.ValueBits == 4)
+                        if (gvb == 4)
                         {
                             int idx = bucket * stride + (k >> 1);
                             int shift = (k & 1) << 2;
@@ -163,9 +186,63 @@ internal static class ModelBuilder
             foreach (float f in prm) w.Write(f);
             w.Write((uint)table.Length);
             w.Write(table);
+            stats.TableBytes += table.Length;
+            w.Flush();
+            long beforeWords = ms.Position;
+            WriteWords(w, p, counts, members, g.Key, wordUnseen);
+            w.Flush();
+            stats.WordBytes += ms.Position - beforeWords;
         }
         w.Flush();
         return ms.ToArray();
+    }
+
+    internal static (uint Hash, float Count)[] SelectWords(LangCounts lc, ModelParams p)
+    {
+        int n = lc.HasNatural ? p.WordN : p.WordNLists;
+        return lc.WordTop.Take(n).ToArray();
+    }
+
+    /// <summary>Per language an open-addressing table of 16-bit entries: value (1 and up) low, key check above.</summary>
+    private static void WriteWords(BinaryWriter w, ModelParams p, LangCounts?[] counts, int[] members, byte group, double unseen)
+    {
+        bool any = (p.WordN > 0 || p.WordNLists > 0) && members.Length >= 2;
+        w.Write((byte)(any ? 1 : 0));
+        if (!any) return;
+        int vb = p.WordValueBits;
+        int levels = (1 << vb) - 1;
+        var tables = new List<ushort[]>();
+        var hdr = new List<(int Size, float Floor, float Step)>();
+        foreach (int i in members)
+        {
+            var lc = counts[i]!;
+            var top = SelectWords(lc, p);
+            if (top.Length == 0) { tables.Add(Array.Empty<ushort>()); hdr.Add((0, -20f, 1f)); continue; }
+            int size = (int)Math.Ceiling(top.Length / 0.6) + 1;
+            var t = new ushort[size];
+            double tot = Math.Max(1.0, lc.WordTotal);
+            double hi = Math.Log(top[0].Count / tot), lo = Math.Log(top[^1].Count / tot);
+            double step = hi > lo ? (hi - lo) / (levels - 1) : 1.0;
+            foreach (var (h, c) in top)
+            {
+                int v = 1 + (int)Math.Round((Math.Log(c / tot) - lo) / step);
+                if (v > levels) v = levels;
+                uint fp = ((h * 0x9E3779B1u) >> 16) & ((1u << (16 - vb)) - 1);
+                int idx = (int)(((ulong)h * (uint)size) >> 32);
+                while (t[idx] != 0) { if (++idx == size) idx = 0; }
+                t[idx] = (ushort)((fp << vb) | (uint)v);
+            }
+            tables.Add(t);
+            hdr.Add((size, (float)lo, (float)step));
+        }
+        for (int k = 0; k < members.Length; k++)
+        {
+            w.Write((ushort)hdr[k].Size);
+            w.Write(hdr[k].Floor);
+            w.Write(hdr[k].Step);
+            w.Write((float)unseen);
+        }
+        foreach (var t in tables) foreach (ushort e in t) w.Write(e);
     }
 
     private static int Kept(LangCounts lc, int o, ModelParams p, int[] keepArr)
@@ -178,6 +255,6 @@ internal static class ModelBuilder
 
     internal sealed class BuildStats
     {
-        public long Entries, Collisions;
+        public long Entries, Collisions, TableBytes, WordBytes;
     }
 }

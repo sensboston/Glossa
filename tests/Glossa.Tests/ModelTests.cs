@@ -23,7 +23,7 @@ public class ModelTests
     [Fact]
     public void EmbeddedModelIsSmall()
     {
-        Assert.True(EmbeddedBytes().Length <= 2 * 1024 * 1024);
+        Assert.True(EmbeddedBytes().Length <= 2560 * 1024);
     }
 
     [Fact]

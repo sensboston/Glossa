@@ -22,6 +22,11 @@ internal sealed class Tuner
     private readonly Dictionary<int, Dictionary<int, string[]>> _valL = new();
     private readonly Dictionary<int, Dictionary<int, string[]>> _val = new();
     public readonly Dictionary<string, int> Confusions = new();
+    public static readonly string[][] ScenarioSets =
+    {
+        new[] { "rus", "ukr", "bel", "bul", "srp" }, new[] { "spa", "por", "glg", "cat" }, new[] { "dan", "nor", "swe" },
+        new[] { "ces", "slk" }, new[] { "hrv", "srp_latn", "bos" }, new[] { "msa", "ind" }, new[] { "eng", "fra", "deu" },
+    };
     public static readonly int[] Lengths = { 10, 20, 30, 50, 100 };
 
     public Tuner(string dataDir, bool needAll, double alpha)
@@ -94,7 +99,7 @@ internal sealed class Tuner
             var nat = natural[i];
             if (nat != null && !p.Cross)
             {
-                var copy = new LangCounts();
+                var copy = new LangCounts { WordTotal = nat.WordTotal, WordTop = nat.WordTop, HasNatural = true };
                 for (int o = 0; o < GramBuffer.Orders; o++)
                 {
                     copy.Total[o] = nat.Total[o];
@@ -116,6 +121,10 @@ internal sealed class Tuner
             w.Write(lc.Top[o].Length);
             foreach (var (h, c) in lc.Top[o]) { w.Write(h); w.Write(c); }
         }
+        w.Write(lc.WordTotal);
+        w.Write(lc.HasNatural);
+        w.Write(lc.WordTop.Length);
+        foreach (var (h, c) in lc.WordTop) { w.Write(h); w.Write(c); }
     }
 
     private static LangCounts Read(string path)
@@ -130,6 +139,12 @@ internal sealed class Tuner
             for (int i = 0; i < n; i++) a[i] = (r.ReadUInt32(), r.ReadSingle());
             lc.Top[o] = a;
         }
+        lc.WordTotal = r.ReadDouble();
+        lc.HasNatural = r.ReadBoolean();
+        int wn = r.ReadInt32();
+        var wa = new (uint, float)[wn];
+        for (int i = 0; i < wn; i++) wa[i] = (r.ReadUInt32(), r.ReadSingle());
+        lc.WordTop = wa;
         return lc;
     }
 
@@ -141,6 +156,7 @@ internal sealed class Tuner
         public Dictionary<string, double[]> PerLang = new();
         public double Collisions;
         public double NaturalFull, NaturalCut;
+        public List<(string Name, double[] Acc)> Scenarios = new();
     }
 
     public Result Evaluate(ModelParams p, LanguageDetector? restricted = null)
@@ -157,6 +173,26 @@ internal sealed class Tuner
             if (det.DetectBest(text)?.Language.Code == code) okFull++;
             string cut = Corpus.Windows(new[] { text }, 30, 1).FirstOrDefault() ?? text;
             if (det.DetectBest(cut)?.Language.Code == code) okCut++;
+        }
+        foreach (var codes in ScenarioSets)
+        {
+            var rd = new LanguageDetector(model, codes);
+            var acc = new double[3];
+            for (int li = 0; li < 3; li++)
+            {
+                int len = new[] { 10, 30, 100 }[li];
+                var accs = new List<double>();
+                foreach (string code in codes)
+                {
+                    int i = Array.FindIndex(Langs, l => l.Code == code);
+                    if (i < 0 || !_valL.TryGetValue(i, out var set)) continue;
+                    var samples = set[len];
+                    if (samples.Length == 0) continue;
+                    accs.Add((double)samples.Count(x => rd.DetectBest(x)?.Language.Code == code) / samples.Length);
+                }
+                acc[li] = accs.Count == 0 ? double.NaN : accs.Average();
+            }
+            res.Scenarios.Add((string.Join("/", codes), acc));
         }
         res.NaturalFull = (double)okFull / Glossa.Tests.Sentences.All.Length;
         res.NaturalCut = (double)okCut / Glossa.Tests.Sentences.All.Length;
@@ -279,6 +315,12 @@ internal sealed class Tuner
                 case "bh": p.HanExtra = int.Parse(v); break;
                 case "bl": p.LatinExtra = int.Parse(v); break;
                 case "bc": p.CyrlExtra = int.Parse(v); break;
+                case "wn": p.WordN = int.Parse(v); break;
+                case "wl": p.WordNLists = int.Parse(v); break;
+                case "ww": p.WordWeight = float.Parse(v, System.Globalization.CultureInfo.InvariantCulture); break;
+                case "wd": p.WordDelta = float.Parse(v, System.Globalization.CultureInfo.InvariantCulture); break;
+                case "wv": p.WordValueBits = int.Parse(v); break;
+                case "vbc": p.CyrlValueBits = int.Parse(v); break;
                 case "vb": p.ValueBits = int.Parse(v); break;
                 case "min": p.MinCount = int.Parse(v); break;
                 case "keep": p.Keep = Ints(v); break;

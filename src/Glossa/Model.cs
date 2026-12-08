@@ -16,13 +16,15 @@ public sealed class ModelFormatException : Exception
 /// <summary>
 /// The statistical model. File format (little endian):
 /// <code>
-/// "GLSA" u16 version u16 flags (bit 0: cross-word grams)
+/// "GLSA" u16 version (2) u16 flags (bit 0: cross-word grams)
 /// u8 orders (8: five word-internal orders, then cross-word grams of 3, 4, 5 characters) u8 groups u16 languages
 /// f32[orders] order weights, f32 t0, f32 t1 (confidence temperature = t0 + t1 * ln(1 + letters))
+/// (after t1: f32 word weight, u8 word value bits)
 /// languages x (u8 length, ASCII code)
 /// groups x
 ///   u8 bucketBits, u8 valueBits (4 or 8), u16 count, u16[count] language ids,
-///   count x orders x (f32 floor, f32 step, f32 unseen), u32 tableLength, table bytes
+///   count x orders x (f32 floor, f32 step, f32 unseen), u32 tableLength, table bytes,
+///   u8 hasWords, then if 1: count x (u16 slots, f32 floor, f32 step, f32 unseen) and all slots (u16 each)
 /// </code>
 /// A table has 2^bucketBits rows. A row holds one value per language of the group (4 or 8 bits). Zero means "not
 /// stored"; value v means log probability floor + step * (v - 1). The bucket of an n-gram is the low bits of
@@ -31,7 +33,7 @@ public sealed class ModelFormatException : Exception
 internal sealed class Model
 {
     public const string ResourceName = "Glossa.Models.glossa.bin";
-    public const ushort Version = 1;
+    public const ushort Version = 2;
 
     internal sealed class Group
     {
@@ -44,6 +46,12 @@ internal sealed class Model
         /// <summary>Per local language and order, three floats: A = floor - step, B = step, P = unseen. Already multiplied by the order weight.</summary>
         public float[] Params = Array.Empty<float>();
         public byte[] Table = Array.Empty<byte>();
+        /// <summary>Word tables of the languages of the group (null if the model has no words for the group).</summary>
+        public ushort[]? WordSlots;
+        public int[] WordOffset = Array.Empty<int>();
+        public int[] WordSize = Array.Empty<int>();
+        /// <summary>Per local language three floats: A = floor - step, B = step, P = unseen, multiplied by the word weight.</summary>
+        public float[] WordParams = Array.Empty<float>();
     }
 
     private static readonly Lazy<Model> s_embedded = new(LoadEmbedded);
@@ -60,6 +68,8 @@ internal sealed class Model
     public uint[] ScriptMask = Array.Empty<uint>();
     public float[] OrderWeights = new float[GramBuffer.Orders];
     public float T0, T1;
+    /// <summary>Bits of the log probability in a word table entry (4 or 8); the rest of the 16 bits is a key check.</summary>
+    public int WordValueBits = 4;
     /// <summary>True when the model has cross-word grams (flag bit 0 of the header).</summary>
     public bool Cross;
 
@@ -114,6 +124,9 @@ internal sealed class Model
         for (int i = 0; i < orders; i++) m.OrderWeights[i] = r.F32();
         m.T0 = r.F32();
         m.T1 = r.F32();
+        float wordWeight = r.F32();
+        m.WordValueBits = r.U8();
+        if (m.WordValueBits != 4 && m.WordValueBits != 8) throw new ModelFormatException("Bad word value width.");
 
         var table = LanguageTable.All;
         var byCode = new Dictionary<string, LanguageInfo>(table.Length, StringComparer.Ordinal);
@@ -176,6 +189,27 @@ internal sealed class Model
                 grp.Table = t;
                 grp.RowStride = padded;
                 grp.Simd = true;
+            }
+            if (r.U8() == 1)
+            {
+                grp.WordOffset = new int[count];
+                grp.WordSize = new int[count];
+                grp.WordParams = new float[count * 3];
+                long total = 0;
+                for (int k = 0; k < count; k++)
+                {
+                    int size = r.U16();
+                    float floor = r.F32(), step = r.F32(), unseen = r.F32();
+                    grp.WordSize[k] = size;
+                    grp.WordOffset[k] = (int)total;
+                    total += size;
+                    grp.WordParams[k * 3] = (floor - step) * wordWeight;
+                    grp.WordParams[k * 3 + 1] = step * wordWeight;
+                    grp.WordParams[k * 3 + 2] = unseen * wordWeight;
+                }
+                grp.WordSlots = new ushort[total];
+                ReadOnlySpan<byte> raw = r.Bytes(checked((int)total * 2));
+                for (long i = 0; i < total; i++) grp.WordSlots[i] = (ushort)(raw[(int)i * 2] | (raw[(int)i * 2 + 1] << 8));
             }
             m.Groups[g] = grp;
         }

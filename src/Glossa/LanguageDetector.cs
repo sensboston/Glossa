@@ -219,6 +219,9 @@ public sealed class LanguageDetector
         {
             Span<int> counts = stackalloc int[GramBuffer.Orders];
             GramBuffer.Fill(norm, grams, region, counts, _model.Cross);
+            Span<uint> wordHashes = norm.Length <= 1024 ? stackalloc uint[norm.Length / 2 + 1] : new uint[norm.Length / 2 + 1];
+            int wordCount = GramBuffer.WordHashes(norm, wordHashes);
+            wordHashes = wordHashes.Slice(0, wordCount);
 
             int groups = _model.Groups.Length;
             Span<int> start = stackalloc int[groups + 1];
@@ -234,7 +237,7 @@ public sealed class LanguageDetector
             {
                 var members = pos.Slice(start[g], start[g + 1] - start[g]);
                 if (members.Length == 0) continue;
-                ScoreGroup(_model.Groups[g], cand, members, grams, region, counts, scores);
+                ScoreGroup(_model.Groups[g], cand, members, grams, region, counts, wordHashes, scores);
             }
         }
         finally
@@ -244,7 +247,7 @@ public sealed class LanguageDetector
     }
 
     private void ScoreGroup(Model.Group grp, ReadOnlySpan<ushort> cand, ReadOnlySpan<int> members,
-        ReadOnlySpan<uint> grams, int region, ReadOnlySpan<int> counts, Span<float> scores)
+        ReadOnlySpan<uint> grams, int region, ReadOnlySpan<int> counts, ReadOnlySpan<uint> wordHashes, Span<float> scores)
     {
         int m = members.Length;
         Span<int> loc = m <= 256 ? stackalloc int[m] : new int[m];
@@ -310,6 +313,24 @@ public sealed class LanguageDetector
             {
                 int p = (loc[k] * GramBuffer.Orders + o) * 3;
                 scores[members[k]] += prm[p] * fnd[k] + prm[p + 1] * sum[k] + prm[p + 2] * (cnt - fnd[k]);
+            }
+        }
+
+        if (grp.WordSlots != null && wordHashes.Length > 0)
+        {
+            int vb = _model.WordValueBits;
+            for (int k = 0; k < m; k++)
+            {
+                int j = loc[k];
+                int size = grp.WordSize[j];
+                int off = grp.WordOffset[j];
+                int fsum = 0, ffound = 0;
+                foreach (uint h in wordHashes)
+                {
+                    int v = GramBuffer.WordLookup(grp.WordSlots, off, size, h, vb);
+                    if (v != 0) { fsum += v; ffound++; }
+                }
+                scores[members[k]] += grp.WordParams[j * 3] * ffound + grp.WordParams[j * 3 + 1] * fsum + grp.WordParams[j * 3 + 2] * (wordHashes.Length - ffound);
             }
         }
     }
