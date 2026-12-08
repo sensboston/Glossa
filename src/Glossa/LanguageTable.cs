@@ -16,7 +16,6 @@ aze|az|aze|Azerbaijani|Latn
 aze_cyrl|az|aze|Azerbaijani (Cyrillic)|Cyrl
 bel|be|bel|Belarusian|Cyrl
 ben|bn|ben|Bengali|Beng
-bih|bh|bih|Bihari|Deva
 bod|bo|bod|Tibetan|Tibt
 bos|bs|bos|Bosnian|Latn
 bre|br|bre|Breton|Latn
@@ -111,7 +110,6 @@ tam|ta|tam|Tamil|Taml
 tat|tt|tat|Tatar|Cyrl
 tel|te|tel|Telugu|Telu
 tgk|tg|tgk|Tajik|Cyrl
-tgl|tl|tgl|Tagalog|Latn
 tha|th|tha|Thai|Thai
 tir|ti|tir|Tigrinya|Ethi
 ton|to|ton|Tongan|Latn

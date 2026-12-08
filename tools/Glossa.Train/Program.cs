@@ -8,7 +8,7 @@ namespace Glossa.Train;
 internal static class Program
 {
     // Entries that exist in langdata_lstm but are fetched only to inspect them; see docs/MODEL.md for the decision.
-    internal static readonly string[] Inspect = { "akk", "enm", "frm", "ita_old", "spa_old", "kat_old", "deu_latf" };
+    internal static readonly string[] Inspect = System.Array.Empty<string>();
 
     private static async Task<int> Main(string[] args)
     {
