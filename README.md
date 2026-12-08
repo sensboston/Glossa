@@ -1,3 +1,5 @@
+<img src="docs/icon-512.png" width="96" align="right" alt="Glossa">
+
 # Glossa
 
 A small, fast, fully managed language identification library for .NET (net8.0 and net10.0).

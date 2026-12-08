@@ -16,6 +16,7 @@
     <Description>A small, fast, fully managed language identification library for .NET. No dependencies, no native code, NativeAOT and trimming friendly. Handles short text, OCR noise and restricted candidate sets.</Description>
     <PackageTags>language-detection;language-identification;ocr;nlp;ngram</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageIcon>icon.png</PackageIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,6 +28,7 @@
   <ItemGroup>
     <EmbeddedResource Include="Models\glossa.bin" LogicalName="Glossa.Models.glossa.bin" Condition="Exists('Models\glossa.bin')" />
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
+    <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
   </ItemGroup>
 
 </Project>
