@@ -16,8 +16,8 @@ public sealed class ModelFormatException : Exception
 /// <summary>
 /// The statistical model. File format (little endian):
 /// <code>
-/// "GLSA" u16 version u16 reserved
-/// u8 orders u8 groups u16 languages
+/// "GLSA" u16 version u16 flags (bit 0: cross-word grams)
+/// u8 orders (8: five word-internal orders, then cross-word grams of 3, 4, 5 characters) u8 groups u16 languages
 /// f32[orders] order weights, f32 t0, f32 t1 (confidence temperature = t0 + t1 * ln(1 + letters))
 /// languages x (u8 length, ASCII code)
 /// groups x
@@ -60,6 +60,8 @@ internal sealed class Model
     public uint[] ScriptMask = Array.Empty<uint>();
     public float[] OrderWeights = new float[GramBuffer.Orders];
     public float T0, T1;
+    /// <summary>True when the model has cross-word grams (flag bit 0 of the header).</summary>
+    public bool Cross;
 
     private Dictionary<string, int>? _byCode;
 
@@ -102,13 +104,13 @@ internal sealed class Model
         ushort version = r.U16();
         if (version != Version)
             throw new ModelFormatException($"Unsupported Glossa model version {version} (this library reads version {Version}).");
-        r.U16();
+        ushort flags = r.U16();
         int orders = r.U8();
         int groupCount = r.U8();
         int langCount = r.U16();
         if (orders != GramBuffer.Orders) throw new ModelFormatException("Unexpected number of n-gram orders: " + orders);
 
-        var m = new Model();
+        var m = new Model { Cross = (flags & 1) != 0 };
         for (int i = 0; i < orders; i++) m.OrderWeights[i] = r.F32();
         m.T0 = r.F32();
         m.T1 = r.F32();

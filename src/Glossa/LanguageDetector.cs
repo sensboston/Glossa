@@ -198,7 +198,7 @@ public sealed class LanguageDetector
         try
         {
             Span<int> counts = stackalloc int[GramBuffer.Orders];
-            GramBuffer.Fill(norm, grams, region, counts);
+            GramBuffer.Fill(norm, grams, region, counts, _model.Cross);
 
             int groups = _model.Groups.Length;
             Span<int> start = stackalloc int[groups + 1];

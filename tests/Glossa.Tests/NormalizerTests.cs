@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.Linq;
 
 namespace Glossa.Tests;
 
@@ -84,9 +85,17 @@ public class NormalizerTests
         var counts = new int[GramBuffer.Orders];
         GramBuffer.Fill(norm, grams, region, counts);
         // Per word " ab ": unigrams a,b; bigrams " a","ab","b "; trigrams " ab","ab "; 4-gram " ab ".
-        Assert.Equal(new[] { 4, 6, 4, 2, 0 }, counts);
+        Assert.Equal(new[] { 4, 6, 4, 2, 0, 0, 0, 0 }, counts);
         Assert.Contains(GramBuffer.HashOf(" ab "), grams.AsSpan(3 * region, counts[3]).ToArray());
         Assert.DoesNotContain(GramBuffer.HashOf("b c"), grams.AsSpan(2 * region, counts[2]).ToArray());
+
+        // With cross-word grams, windows over the space between the words appear in the extra slots.
+        var cross = new int[GramBuffer.Orders];
+        GramBuffer.Fill(norm, grams, region, cross, true);
+        Assert.Equal(new[] { 4, 6, 4, 2, 0 }, cross.Take(5).ToArray());
+        Assert.True(cross[5] > 0);
+        Assert.Contains(GramBuffer.HashOf("b c"), grams.AsSpan(5 * region, cross[5]).ToArray());
+        Assert.Contains(GramBuffer.HashOf("ab c"), grams.AsSpan(6 * region, cross[6]).ToArray());
     }
 
     [Fact]

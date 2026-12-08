@@ -8,8 +8,14 @@ namespace Glossa;
 /// </summary>
 internal static class GramBuffer
 {
-    /// <summary>Number of n-gram orders.</summary>
-    public const int Orders = 5;
+    /// <summary>Number of word-internal orders (1 to 5).</summary>
+    public const int WordOrders = 5;
+
+    /// <summary>
+    /// Number of gram slots: five word-internal orders, then three cross-word slots (3 to 5 characters with a space
+    /// between two words).
+    /// </summary>
+    public const int Orders = 8;
 
     /// <summary>Capacity of one order region for a normalized text of the given length.</summary>
     public static int RegionSize(int normLength) => normLength + 1;
@@ -43,8 +49,9 @@ internal static class GramBuffer
     /// <param name="norm">Normalized text, for example " word1 word2 ".</param>
     /// <param name="dest">Length at least <see cref="Orders"/> * region.</param>
     /// <param name="region">The size of one order region, from <see cref="RegionSize"/>.</param>
+    /// <param name="cross">Also produce the cross-word grams (slots 5 to 7).</param>
     /// <param name="counts">Receives the number of grams per order (length <see cref="Orders"/>).</param>
-    public static void Fill(ReadOnlySpan<char> norm, Span<uint> dest, int region, Span<int> counts)
+    public static void Fill(ReadOnlySpan<char> norm, Span<uint> dest, int region, Span<int> counts, bool cross = false)
     {
         counts.Clear();
         int len = norm.Length;
@@ -61,7 +68,7 @@ internal static class GramBuffer
             for (int p = i; p <= j; p++)
             {
                 uint h = 2166136261u;
-                int maxN = Math.Min(Orders, j - p + 1);
+                int maxN = Math.Min(WordOrders, j - p + 1);
                 for (int n = 1; n <= maxN; n++)
                 {
                     h = (h ^ norm[p + n - 1]) * 16777619u;
@@ -71,6 +78,30 @@ internal static class GramBuffer
                 }
             }
             i = j; // the closing space opens the next word
+        }
+        if (cross) FillCross(norm, dest, region, counts);
+    }
+
+    // Windows of 3 to 5 characters that contain a space between two letters (so they touch two words).
+    private static void FillCross(ReadOnlySpan<char> norm, Span<uint> dest, int region, Span<int> counts)
+    {
+        int len = norm.Length;
+        for (int p = 0; p + 2 < len; p++)
+        {
+            uint h = 2166136261u;
+            h = (h ^ norm[p]) * 16777619u;
+            h = (h ^ norm[p + 1]) * 16777619u;
+            bool interiorSpace = false;
+            int maxN = Math.Min(5, len - p);
+            for (int n = 3; n <= maxN; n++)
+            {
+                // The character at p + n - 2 is interior in the window of length n.
+                if (norm[p + n - 2] == ' ') interiorSpace = true;
+                h = (h ^ norm[p + n - 1]) * 16777619u;
+                if (!interiorSpace) continue;
+                int slot = WordOrders + (n - 3);
+                dest[slot * region + counts[slot]++] = Finish(h, n);
+            }
         }
     }
 }

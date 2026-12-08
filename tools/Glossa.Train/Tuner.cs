@@ -17,6 +17,9 @@ internal sealed class Tuner
     public readonly LanguageInfo[] Langs = LanguageTable.All;
     public readonly LangCounts?[] Fit;
     public readonly LangCounts?[] All;
+    public readonly LangCounts?[] FitL;
+    public readonly LangCounts?[] AllL;
+    private readonly Dictionary<int, Dictionary<int, string[]>> _valL = new();
     private readonly Dictionary<int, Dictionary<int, string[]>> _val = new();
     public readonly Dictionary<string, int> Confusions = new();
     public static readonly int[] Lengths = { 10, 20, 30, 50, 100 };
@@ -27,12 +30,26 @@ internal sealed class Tuner
         _alpha = alpha;
         Fit = new LangCounts?[Langs.Length];
         All = new LangCounts?[Langs.Length];
+        FitL = new LangCounts?[Langs.Length];
+        AllL = new LangCounts?[Langs.Length];
         Directory.CreateDirectory(Path.Combine(dataDir, "test"));
         var sw = Stopwatch.StartNew();
         Parallel.For(0, Langs.Length, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, Environment.ProcessorCount - 1) }, i =>
         {
             string code = Langs[i].Code;
             if (!File.Exists(Path.Combine(dataDir, "raw", code + ".txt"))) return;
+            var leip = Corpus.LoadLeipzig(dataDir, code);
+            if (leip != null)
+            {
+                var (lfit, lval, ltest) = Corpus.Split(leip);
+                Directory.CreateDirectory(Path.Combine(dataDir, "test_leipzig"));
+                File.WriteAllLines(Path.Combine(dataDir, "test_leipzig", code + ".txt"), ltest, new UTF8Encoding(false));
+                FitL[i] = CachedL("leip_fit", code, () => lfit);
+                if (needAll) AllL[i] = CachedL("leip_all", code, () => lfit.Concat(lval).ToList());
+                var dl = new Dictionary<int, string[]>();
+                foreach (int len in Lengths) dl[len] = Corpus.Windows(lval, len, 60).ToArray();
+                lock (_valL) _valL[i] = dl;
+            }
             var lines = Corpus.LoadShuffled(dataDir, code);
             var (fit, val, test) = Corpus.Split(lines);
             File.WriteAllLines(Path.Combine(dataDir, "test", code + ".txt"), test, new UTF8Encoding(false));
@@ -54,6 +71,40 @@ internal sealed class Tuner
         var lc = LangCounts.Count(lines(), _alpha);
         Write(path, lc);
         return lc;
+    }
+
+    private LangCounts CachedL(string kind, string code, Func<List<string>> lines)
+    {
+        string dir = Path.Combine(_dataDir, "cache", kind);
+        Directory.CreateDirectory(dir);
+        string path = Path.Combine(dir, code + ".cnt");
+        if (File.Exists(path)) return Read(path);
+        var lc = LangCounts.CountLines(lines(), true);
+        Write(path, lc);
+        return lc;
+    }
+
+    /// <summary>Counts for the model builder: lists and natural text mixed, cross-word grams dropped if not wanted.</summary>
+    public static LangCounts?[] Mix(LangCounts?[] lists, LangCounts?[] natural, ModelParams p)
+    {
+        var r = new LangCounts?[lists.Length];
+        for (int i = 0; i < r.Length; i++)
+        {
+            if (lists[i] == null) continue;
+            var nat = natural[i];
+            if (nat != null && !p.Cross)
+            {
+                var copy = new LangCounts();
+                for (int o = 0; o < GramBuffer.Orders; o++)
+                {
+                    copy.Total[o] = nat.Total[o];
+                    copy.Top[o] = o < GramBuffer.WordOrders ? nat.Top[o] : Array.Empty<(uint, float)>();
+                }
+                nat = copy;
+            }
+            r[i] = LangCounts.Merge(lists[i]!, nat, p.Lambda);
+        }
+        return r;
     }
 
     private static void Write(string path, LangCounts lc)
@@ -86,6 +137,7 @@ internal sealed class Tuner
     {
         public int Size;
         public double[] Macro = new double[Lengths.Length];
+        public double[] MacroL = new double[Lengths.Length];
         public Dictionary<string, double[]> PerLang = new();
         public double Collisions;
         public double NaturalFull, NaturalCut;
@@ -93,18 +145,34 @@ internal sealed class Tuner
 
     public Result Evaluate(ModelParams p, LanguageDetector? restricted = null)
     {
-        byte[] bytes = ModelBuilder.Build(Fit, p, out var st);
+        byte[] bytes = ModelBuilder.Build(Mix(Fit, FitL, p), p, out var st);
         var model = Model.Load(bytes);
         var det = new LanguageDetector(model, null);
         var res = new Result { Size = bytes.Length, Collisions = st.Entries == 0 ? 0 : (double)st.Collisions / st.Entries };
+        res.Macro = Macro(det, _val, res, false);
+        res.MacroL = Macro(det, _valL, res, true);
+        int okFull = 0, okCut = 0;
+        foreach (var (code, text) in Glossa.Tests.Sentences.All)
+        {
+            if (det.DetectBest(text)?.Language.Code == code) okFull++;
+            string cut = Corpus.Windows(new[] { text }, 30, 1).FirstOrDefault() ?? text;
+            if (det.DetectBest(cut)?.Language.Code == code) okCut++;
+        }
+        res.NaturalFull = (double)okFull / Glossa.Tests.Sentences.All.Length;
+        res.NaturalCut = (double)okCut / Glossa.Tests.Sentences.All.Length;
+        return res;
+    }
+
+    private double[] Macro(LanguageDetector det, Dictionary<int, Dictionary<int, string[]>> sets, Result res, bool leip)
+    {
         var perLang = new ConcurrentDictionary<string, double[]>();
         Parallel.For(0, Langs.Length, i =>
         {
-            if (Fit[i] == null) return;
+            if (!sets.TryGetValue(i, out var set)) return;
             var acc = new double[Lengths.Length];
             for (int li = 0; li < Lengths.Length; li++)
             {
-                var samples = _val[i][Lengths[li]];
+                var samples = set[Lengths[li]];
                 if (samples.Length == 0) { acc[li] = double.NaN; continue; }
                 int ok = 0;
                 foreach (string s in samples)
@@ -121,28 +189,20 @@ internal sealed class Tuner
             }
             perLang[Langs[i].Code] = acc;
         });
-        res.PerLang = new Dictionary<string, double[]>(perLang);
-        int okFull = 0, okCut = 0;
-        foreach (var (code, text) in Glossa.Tests.Sentences.All)
-        {
-            if (det.DetectBest(text)?.Language.Code == code) okFull++;
-            string cut = Corpus.Windows(new[] { text }, 30, 1).FirstOrDefault() ?? text;
-            if (det.DetectBest(cut)?.Language.Code == code) okCut++;
-        }
-        res.NaturalFull = (double)okFull / Glossa.Tests.Sentences.All.Length;
-        res.NaturalCut = (double)okCut / Glossa.Tests.Sentences.All.Length;
+        if (!leip) res.PerLang = new Dictionary<string, double[]>(perLang);
+        var macro = new double[Lengths.Length];
         for (int li = 0; li < Lengths.Length; li++)
         {
             var vals = perLang.Values.Select(a => a[li]).Where(x => !double.IsNaN(x)).ToArray();
-            res.Macro[li] = vals.Length == 0 ? 0 : vals.Average();
+            macro[li] = vals.Length == 0 ? 0 : vals.Average();
         }
-        return res;
+        return macro;
     }
 
     /// <summary>Fits the confidence temperature (T = t0 + t1 ln(1 + letters)) on the validation windows.</summary>
     public (float T0, float T1) Calibrate(ModelParams p)
     {
-        byte[] bytes = ModelBuilder.Build(Fit, p, out _);
+        byte[] bytes = ModelBuilder.Build(Mix(Fit, FitL, p), p, out _);
         var det = new LanguageDetector(Model.Load(bytes), null);
         var samples = new List<(float[] Scores, int Letters, int Correct)>();
         var lockObj = new object();
@@ -152,7 +212,8 @@ internal sealed class Tuner
             var local = new List<(float[], int, int)>();
             foreach (int len in Lengths)
             {
-                foreach (string s in _val[i][len])
+                var src = _valL.TryGetValue(i, out var vl) ? vl[len] : _val[i][len];
+                foreach (string s in src)
                 {
                     if (!det.TryScore(s, out var cand, out var scores, out int letters)) continue;
                     int model = Array.FindIndex(det.ModelLanguages(), l => l.Code == Langs[i].Code);
@@ -217,7 +278,11 @@ internal sealed class Tuner
                 case "bits": p.BucketBits = int.Parse(v); break;
                 case "vb": p.ValueBits = int.Parse(v); break;
                 case "min": p.MinCount = int.Parse(v); break;
-                case "keep": p.Keep = v.Split(',').Select(int.Parse).ToArray(); break;
+                case "keep": p.Keep = Ints(v); break;
+                case "hankeep": p.HanKeep = Ints(v); break;
+                case "lambda": p.Lambda = double.Parse(v, System.Globalization.CultureInfo.InvariantCulture); break;
+                case "cross": p.Cross = v != "0"; break;
+                case "xneutral": p.XNeutral = float.Parse(v, System.Globalization.CultureInfo.InvariantCulture); break;
                 case "delta": p.Delta = Fill(v); break;
                 case "w": p.Weights = Fill(v); break;
                 case "t": { var a = v.Split(','); p.T0 = float.Parse(a[0]); p.T1 = a.Length > 1 ? float.Parse(a[1]) : 0; break; }
@@ -226,9 +291,15 @@ internal sealed class Tuner
         }
     }
 
+    private static int[] Ints(string v)
+    {
+        var a = v.Split(',').Select(int.Parse).ToArray();
+        return a.Concat(Enumerable.Repeat(0, GramBuffer.Orders - a.Length)).ToArray();
+    }
+
     private static float[] Fill(string v)
     {
         var a = v.Split(',').Select(x => float.Parse(x, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
-        return a.Length == 1 ? Enumerable.Repeat(a[0], GramBuffer.Orders).ToArray() : a;
+        return a.Length == 1 ? Enumerable.Repeat(a[0], GramBuffer.Orders).ToArray() : a.Concat(Enumerable.Repeat(a[^1], GramBuffer.Orders - a.Length)).ToArray();
     }
 }

@@ -13,11 +13,15 @@ internal sealed class ModelParams
     public int BucketBits = 15;
     public int ValueBits = 4;
     /// <summary>Grams kept per language, per order.</summary>
-    public int[] Keep = { 300, 2000, 3000, 3000, 3000 };
+    public int[] Keep = { 300, 2000, 3000, 3000, 3000, 1500, 1500, 1500 };
+    public double Lambda = 0.7;
+    public bool Cross = true;
+    /// <summary>For languages without cross-word statistics: the unseen value of those grams is the global unseen value plus this.</summary>
+    public float XNeutral = 4f;
     public int MinCount = 2;
     /// <summary>Log probability of an unseen gram: lowest stored value minus this.</summary>
-    public float[] Delta = { 1f, 1f, 1f, 1f, 1f };
-    public float[] Weights = { 1.2f, 1.1f, 1.0f, 0.9f, 0.8f };
+    public float[] Delta = { 1f, 1f, 1f, 1f, 1f, 1f, 1f, 1f };
+    public float[] Weights = { 1.2f, 1.1f, 1.0f, 0.9f, 0.8f, 0.6f, 0.5f, 0.4f };
     public float T0 = 2.33f, T1 = 2.5f;
 
     public ModelParams Clone()
@@ -32,7 +36,7 @@ internal sealed class ModelParams
     /// <summary>Han, Kana and Hangul text has thousands of distinct characters: it keeps more grams of low orders.</summary>
     public int[] KeepFor(byte group) => group == ScriptTable.Hani ? HanKeep : Keep;
 
-    public int[] HanKeep = { 4000, 12000, 6000, 3000, 1500 };
+    public int[] HanKeep = { 4000, 12000, 6000, 3000, 1500, 500, 500, 500 };
 
     public int BucketBitsFor(byte group, int languages)
     {
@@ -43,7 +47,7 @@ internal sealed class ModelParams
     }
 
     public override string ToString() =>
-        $"bits={BucketBits} vb={ValueBits} keep=[{string.Join(",", Keep)}] min={MinCount} delta=[{string.Join(",", Delta)}] w=[{string.Join(",", Weights)}] T={T0},{T1}";
+        $"bits={BucketBits} vb={ValueBits} lambda={Lambda} cross={Cross} xn={XNeutral} keep=[{string.Join(",", Keep)}] min={MinCount} delta=[{string.Join(",", Delta)}] w=[{string.Join(",", Weights)}] T={T0},{T1}";
 }
 
 /// <summary>Builds the model file from n-gram statistics.</summary>
@@ -66,7 +70,7 @@ internal static class ModelBuilder
         using var w = new BinaryWriter(ms, Encoding.ASCII, true);
         w.Write(Encoding.ASCII.GetBytes("GLSA"));
         w.Write(Model.Version);
-        w.Write((ushort)0);
+        w.Write((ushort)(p.Cross ? 1 : 0));
         w.Write((byte)GramBuffer.Orders);
         w.Write((byte)groups.Count);
         w.Write((ushort)ids.Length);
@@ -119,7 +123,7 @@ internal static class ModelBuilder
                     int keep = Kept(lc, o, p, keepArr);
                     if (keep == 0)
                     {
-                        prm.Add(-20f); prm.Add(1f); prm.Add(-20f);
+                        prm.Add(-20f); prm.Add(1f); prm.Add(o >= GramBuffer.WordOrders ? (float)(umin[o] - p.Delta[o]) + p.XNeutral : -20f);
                         continue;
                     }
                     double total = Math.Max(1.0, lc.Total[o]);

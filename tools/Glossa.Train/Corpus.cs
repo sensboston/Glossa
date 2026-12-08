@@ -47,6 +47,50 @@ internal static class Corpus
         return false;
     }
 
+    /// <summary>
+    /// Sentences of the Leipzig corpus of a language (id column removed), shuffled with a fixed seed, or null.
+    /// Serbian in Latin script is made from the Cyrillic corpus by transliteration.
+    /// </summary>
+    public static List<string>? LoadLeipzig(string dataDir, string code)
+    {
+        string src = code == "srp_latn" ? "srp" : code;
+        string path = Path.Combine(dataDir, "leipzig", src + ".txt");
+        if (!File.Exists(path)) return null;
+        var lines = new List<string>();
+        foreach (string l in File.ReadLines(path, Encoding.UTF8))
+        {
+            int tab = l.IndexOf('\t');
+            string t = (tab >= 0 ? l.Substring(tab + 1) : l).Trim();
+            if (code == "srp_latn") t = SerbianToLatin(t);
+            if (t.Length > 0) lines.Add(t);
+        }
+        ulong state = Seed ^ Fnv64(code) ^ 0x1234567UL;
+        for (int i = lines.Count - 1; i > 0; i--)
+        {
+            int j = (int)(Next(ref state) % (ulong)(i + 1));
+            (lines[i], lines[j]) = (lines[j], lines[i]);
+        }
+        return lines;
+    }
+
+    private const string CyrUpper = "АБВГДЂЕЖЗИЈКЛЉМНЊОПРСТЋУФХЦЧЏШ";
+    private static readonly string[] LatUpper = { "A", "B", "V", "G", "D", "Đ", "E", "Ž", "Z", "I", "J", "K", "L", "Lj", "M", "N", "Nj", "O", "P", "R", "S", "T", "Ć", "U", "F", "H", "C", "Č", "Dž", "Š" };
+
+    /// <summary>Serbian Cyrillic to Latin (the two alphabets map letter by letter).</summary>
+    public static string SerbianToLatin(string s)
+    {
+        var sb = new StringBuilder(s.Length + 8);
+        foreach (char c in s)
+        {
+            int u = CyrUpper.IndexOf(c);
+            if (u >= 0) { sb.Append(LatUpper[u]); continue; }
+            int l = CyrUpper.ToLowerInvariant().IndexOf(c);
+            if (l >= 0) { sb.Append(LatUpper[l].ToLowerInvariant()); continue; }
+            sb.Append(c);
+        }
+        return sb.ToString();
+    }
+
     /// <summary>Splits shuffled lines: first 80% fit, next 10% validation, last 10% test.</summary>
     public static (List<string> Fit, List<string> Validation, List<string> Test) Split(List<string> lines)
     {
