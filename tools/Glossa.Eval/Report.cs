@@ -9,7 +9,7 @@ using NTextCat;
 
 namespace Glossa.Eval;
 
-internal sealed class Report
+internal sealed partial class Report
 {
     private static readonly int[] Lengths = { 10, 20, 30, 50, 100 };
     private static readonly double[] NoiseRates = { 0, 0.02, 0.05 };
@@ -61,6 +61,8 @@ internal sealed class Report
         NTextCatTable();
         Scenarios();
         Natural();
+        Tatoeba();
+        LeipzigTest();
         Mixed();
         SpeedAndSize();
         PerLanguage();
@@ -106,13 +108,16 @@ internal sealed class Report
     {
         P("## Glossa on all languages (exact Tesseract codes)");
         P();
-        var det = Systems.GlossaExact("Glossa", LanguageDetector.Default);
-        P("| Noise | " + string.Join(" | ", Lengths.Select(l => l + " chars")) + " |");
-        P("|---|" + string.Join("|", Lengths.Select(_ => "---:")) + "|");
-        foreach (double rate in NoiseRates)
+        P("| Model | Noise | " + string.Join(" | ", Lengths.Select(l => l + " chars")) + " |");
+        P("|---|---|" + string.Join("|", Lengths.Select(_ => "---:")) + "|");
+        foreach (var (name, ld) in new[] { ("before (langdata only)", Before()), ("after (langdata + Leipzig)", LanguageDetector.Default) })
         {
-            var row = Lengths.Select(len => Pct(Accuracy(det, _data.Langs, len, rate, l => l.Code)));
-            P($"| {(rate == 0 ? "clean" : (rate * 100) + "% errors")} | " + string.Join(" | ", row) + " |");
+            var det = Systems.GlossaExact("Glossa", ld);
+            foreach (double rate in NoiseRates)
+            {
+                var row = Lengths.Select(len => Pct(Accuracy(det, _data.Langs, len, rate, l => l.Code)));
+                P($"| {name} | {(rate == 0 ? "clean" : (rate * 100) + "% errors")} | " + string.Join(" | ", row) + " |");
+            }
         }
         P();
     }
