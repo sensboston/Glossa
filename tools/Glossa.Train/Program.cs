@@ -26,6 +26,10 @@ internal static class Program
                     var codes = LanguageTable.All.Select(l => l.Code).ToList();
                     return await Fetch.RunAsync(dataDir, codes);
                 }
+            case "fetch-leipzig":
+                return await Downloads.FetchLeipzigAsync(dataDir);
+            case "fetch-tatoeba":
+                return await Downloads.FetchTatoebaAsync(dataDir);
             case "tune":
                 {
                     var tuner = new Tuner(dataDir, false, alpha);
