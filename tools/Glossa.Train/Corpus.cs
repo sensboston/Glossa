@@ -29,6 +29,24 @@ internal static class Corpus
         return lines;
     }
 
+    /// <summary>
+    /// Per-language cleaning. The Modern Greek training text contains many polytonic (Ancient Greek) words, which
+    /// would make it indistinguishable from the Ancient Greek text; words with polytonic letters are dropped.
+    /// </summary>
+    private static string Clean(string code, string line)
+    {
+        if (code != "ell") return line;
+        var words = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return string.Join(' ', Array.FindAll(words, w => !HasPolytonic(w)));
+    }
+
+    private static bool HasPolytonic(string w)
+    {
+        foreach (char c in w)
+            if (c >= 'ἀ' && c <= '῿') return true;
+        return false;
+    }
+
     /// <summary>Splits shuffled lines: first 80% fit, next 10% validation, last 10% test.</summary>
     public static (List<string> Fit, List<string> Validation, List<string> Test) Split(List<string> lines)
     {

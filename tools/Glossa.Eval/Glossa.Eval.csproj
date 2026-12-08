@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>Glossa.Eval</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <!-- Comparison packages are not trim/AOT clean and are used by this tool only. -->
+    <NoWarn>$(NoWarn);NU1701</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Glossa\Glossa.csproj" />
+    <PackageReference Include="SearchPioneer.Lingua" />
+    <PackageReference Include="NTextCat" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$([MSBuild]::EnsureTrailingSlash('$(NuGetPackageRoot)'))ntextcat/0.3.65/content/Core14.profile.xml" Link="Core14.profile.xml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\Glossa.Train\Corpus.cs" Link="Corpus.cs" />
+  </ItemGroup>
+
+</Project>

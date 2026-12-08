@@ -14,7 +14,7 @@ public sealed class LanguageDetector
 
     private const double MinScriptShare = 0.1;
     private const int StateCount = 4;
-    private const float SwitchPenalty = 6f;
+    internal static float SwitchPenalty = 20f;
 
     private static readonly Lazy<LanguageDetector> s_default = new(() => new LanguageDetector(Model.Embedded, null));
 

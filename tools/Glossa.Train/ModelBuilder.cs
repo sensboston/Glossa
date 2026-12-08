@@ -18,7 +18,7 @@ internal sealed class ModelParams
     /// <summary>Log probability of an unseen gram: lowest stored value minus this.</summary>
     public float[] Delta = { 1f, 1f, 1f, 1f, 1f };
     public float[] Weights = { 1.2f, 1.1f, 1.0f, 0.9f, 0.8f };
-    public float T0 = 1.16f, T1 = 3.25f;
+    public float T0 = 2.33f, T1 = 2.5f;
 
     public ModelParams Clone()
     {
@@ -29,9 +29,14 @@ internal sealed class ModelParams
         return c;
     }
 
+    /// <summary>Han, Kana and Hangul text has thousands of distinct characters: it keeps more grams of low orders.</summary>
+    public int[] KeepFor(byte group) => group == ScriptTable.Hani ? HanKeep : Keep;
+
+    public int[] HanKeep = { 4000, 12000, 6000, 3000, 1500 };
+
     public int BucketBitsFor(byte group, int languages)
     {
-        if (group == ScriptTable.Hani) return BucketBits + 1;
+        if (group == ScriptTable.Hani) return BucketBits + 2;
         if (languages == 1) return BucketBits - 2;
         if (languages <= 4) return BucketBits - 1;
         return BucketBits;
@@ -83,7 +88,7 @@ internal static class ModelBuilder
             var lc = counts[i]!;
             for (int o = 0; o < GramBuffer.Orders; o++)
             {
-                int keep = Kept(lc, o, p);
+                int keep = Kept(lc, o, p, p.KeepFor(ScriptTable.GroupOf(ScriptTable.FromName(langs[i].Scripts[0]))));
                 if (keep == 0) continue;
                 umin[o] = Math.Min(umin[o], Math.Log(lc.Top[o][keep - 1].Count / (double)Math.Max(1, lc.Total[o])));
             }
@@ -92,6 +97,7 @@ internal static class ModelBuilder
         foreach (var g in groups)
         {
             var members = g.ToArray();
+            int[] keepArr = p.KeepFor(g.Key);
             int bits = p.BucketBitsFor(g.Key, members.Length);
             int buckets = 1 << bits;
             uint mask = (uint)buckets - 1;
@@ -110,7 +116,7 @@ internal static class ModelBuilder
                 for (int o = 0; o < GramBuffer.Orders; o++)
                 {
                     var top = lc.Top[o];
-                    int keep = Kept(lc, o, p);
+                    int keep = Kept(lc, o, p, keepArr);
                     if (keep == 0)
                     {
                         prm.Add(-20f); prm.Add(1f); prm.Add(-20f);
@@ -154,11 +160,11 @@ internal static class ModelBuilder
         return ms.ToArray();
     }
 
-    private static int Kept(LangCounts lc, int o, ModelParams p)
+    private static int Kept(LangCounts lc, int o, ModelParams p, int[] keepArr)
     {
         var top = lc.Top[o];
         int keep = 0;
-        while (keep < top.Length && keep < p.Keep[o] && top[keep].Count >= p.MinCount) keep++;
+        while (keep < top.Length && keep < keepArr[o] && top[keep].Count >= p.MinCount) keep++;
         return keep;
     }
 
