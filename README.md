@@ -2,7 +2,11 @@
 
 # Glossa
 
+[![NuGet](https://img.shields.io/nuget/v/Glossa)](https://www.nuget.org/packages/Glossa)
 [![CI](https://github.com/sensboston/Glossa/actions/workflows/ci.yml/badge.svg)](https://github.com/sensboston/Glossa/actions/workflows/ci.yml)
+[![.NET](https://img.shields.io/badge/.NET-8%20%7C%2010-512BD4)](https://dotnet.microsoft.com)
+[![Platforms](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20NativeAOT-lightgrey)](#quick-start)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/sensboston/Glossa/blob/main/LICENSE)
 
 A small, fast, fully managed language identification library for .NET (net8.0 and net10.0).
 
