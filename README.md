@@ -1,6 +1,4 @@
-<img src="https://raw.githubusercontent.com/sensboston/Glossa/main/docs/icon-512.png" width="96" align="right" alt="Glossa">
-
-# Glossa
+# <img src="https://raw.githubusercontent.com/sensboston/Glossa/main/docs/icon-512.png" width="48" valign="middle" alt=""> Glossa
 
 [![NuGet](https://img.shields.io/nuget/v/Glossa)](https://www.nuget.org/packages/Glossa)
 [![CI](https://github.com/sensboston/Glossa/actions/workflows/ci.yml/badge.svg)](https://github.com/sensboston/Glossa/actions/workflows/ci.yml)
