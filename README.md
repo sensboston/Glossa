@@ -14,7 +14,7 @@ A small, fast, fully managed language identification library for .NET (net8.0 an
 - One embedded model of 2.3 MB. No dependencies, no native code, no unsafe code, no reflection. NativeAOT and trimming friendly (no warnings).
 - Built for short text, text with OCR errors, and a restricted set of candidate languages ("the user ticked rus and eng").
 - Mixed text: `DetectSpans` splits a text into runs of one language, `DetectShares` gives the share of each language ("rus 0.82, eng 0.18").
-- Fast: about 25 to 40 microseconds for a 100-character text over all languages on one core (8 microseconds with three candidates), about 25 times faster than Lingua here. Thread-safe.
+- Fast: about 15 to 40 microseconds for a 100-character text over all languages on one core, less with a few candidates; 25 to 45 times faster than Lingua in our runs ([speed table](https://github.com/sensboston/Glossa/blob/main/docs/ACCURACY.md#speed-and-size)). Thread-safe.
 
 ## Quick start
 
@@ -80,7 +80,7 @@ Where Glossa loses, honestly:
 - Close languages: hrv / bos / srp_latn, msa / ind, dan / nor, spa / glg / por, rus / ukr / bel and ell / grc are confused at short lengths. Lingua is still ahead on msa / ind (at short length), Cyrillic Slavic and spa / por / cat at full length.
 - Tatoeba tests also show two data effects, not model errors: Tatoeba's Inuktitut is in Latin script (ours is Canadian syllabics) and its Javanese is partly in Javanese script (not in the script table).
 - Languages with a tiny training sample (afr, ara, kur, amh) are weak.
-- Glossa is about 30 times smaller and about 25 times faster than Lingua.
+- Glossa is about 30 times smaller and 25 to 45 times faster than Lingua.
 
 ## Languages
 
